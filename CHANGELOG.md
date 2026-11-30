@@ -10,6 +10,12 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.11] — 2026-11-30
+
+### Fixed
+
+- `update the forge` now asks you to restart Claude Code instead of relaunching `/forge`: hooks are read when the session starts, so a relaunch kept running the old ones.
+
 ## [0.13.10] — 2026-11-25
 
 ### Added
@@ -520,7 +526,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.10...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...HEAD
+[0.13.11]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.10...v0.13.11
 [0.13.10]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.9...v0.13.10
 [0.13.9]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.8...v0.13.9
 [0.13.8]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.7...v0.13.8

@@ -10,6 +10,10 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+### Fixed
+
+- A branch created from `master` or `main` by `/forge` now gets its `input/` folder kept out of git as soon as its brief is written: the startup check had run on `master`, where it does nothing, so the `.gitignore` line only came at the first engrave.
+
 ## [0.13.11] — 2026-11-30
 
 ### Fixed

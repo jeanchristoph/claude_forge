@@ -1,3 +1,7 @@
+- [2026-12-02 18:41] coding-standards : section « Contrôles de démarrage », checks.sh toujours détaché sauf dans engrave.sh — demande utilisateur
+- [2026-12-02 18:40] checks.sh de l'étape 4 de p2-brief lancé détaché, comme au démarrage, au lieu d'attendu — demande utilisateur
+- [2026-12-02 18:38] T8 terminée : checks.sh relancé à l'étape 4 de p2-brief (attendu, hors mode délégué) ; SKILL.md, README fr/en, CHANGELOG ; tests checks 16 verts
+- [2026-12-02 18:38] T8 ajoutée et lancée (choix utilisateur) : checks.sh relancé à l'écriture du brief, lancement au démarrage gardé (branches existantes, commits hors grave)
 - [2026-11-30 13:21] Version 0.13.11 préparée : entrée CHANGELOG pour le message de fin de mise à jour (redémarrer Claude Code)
 - [2026-11-26 11:54] Message de fin de mise à jour : redémarrer Claude Code au lieu de relancer /forge (update.md, README.md, README.fr.md)
 - [2026-11-25 22:09] Version 0.13.10 préparée ; suite complète verte (18 fichiers de test)

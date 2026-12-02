@@ -23,6 +23,8 @@ En mode délégué (section « Mode délégué » de `SKILL.md`), les questions 
    - Questions sur les points flous → attendre réponse ; relancer si flou persiste.
    - Écrire `## Objective` uniquement après validation explicite.
 3. Écrire `.forge/branch/<BRANCH>/brief.md` — `## Objective` remplie, `## Scope & rules` vide — et `.forge/branch/<BRANCH>/log.md` vide, s'il est absent. Créer le dossier vide BRANCH_INPUT `.forge/branch/<BRANCH>/input/`, s'il est absent.
+4. Hors mode délégué, exécuter `bash <SKILL_DIR>/scripts/checks.sh --root <ROOT> </dev/null >/dev/null 2>&1 &`, détaché comme au démarrage, jamais attendu ni lu, rien affiché, rien dans LOG.
+   ⚠️ Le lancement du démarrage tourne avant la création d'une branche depuis `main` / `master`, où `checks.sh` ne fait rien : seul ce second passage exclut BRANCH_INPUT de git dès son apparition.
 
 ## Analyse
 

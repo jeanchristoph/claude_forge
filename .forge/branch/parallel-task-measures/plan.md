@@ -1,8 +1,8 @@
 # Plan — parallel-task-measures
 **Objective:** Des tâches menées ensemble puis cochées à la suite s'affichent `—` pour tout le groupe, sans fausse durée ; formule d'estimation et somme des sous-agents inchangées.
 **Date:** 2026-11-25
-**Estimate:** ≈ 22 files · ≈ 39 min (16-83)
-**Actual:** ≈ 45.4 min agent (incl. 23.5 min checks) · human 170.2 min (14 questions, 124.9 min) · delegates 0.0 min in parallel · total ≈ 215.6 min
+**Estimate:** ≈ 27 files · ≈ 45 min (19-97)
+**Actual:** ≈ 49.0 min agent (incl. 25.7 min checks) · human 175.4 min (17 questions, 126.6 min) · delegates 0.0 min in parallel · total ≈ 224.4 min
 
 ## Tasks
 
@@ -62,6 +62,14 @@
 **Description:** Événement de la session principale (avec session, sans `agent_id`, ni `UserPromptSubmit` ni `Stop`) alors qu'aucun tour de cette session n'est ouvert → il ouvre un tour à son heure. Une seule règle, partagée par la mesure de la branche et celle d'une tâche. Les attentes de questions restent retirées du temps d'agent et le temps humain est inchangé. Les marques et `late_start`, sans session, n'ouvrent jamais de tour. Tests : branche créée en cours de tour ; retour sur la branche après un `Stop` ; question posée dans ce tour ; tâche cochée avant le `Stop` ; marques seules ; `Stop` seul ; événement d'un sous-agent.
 [x] 9 tests ajoutés, conditions vérifiées par mutation sauf la garde « sans session » ; données d'un test de `plan-hook` complétées (fin de tour)
 
+### T8 — Contrôles relancés à l'écriture du brief
+**Effort:** S
+**Estimated time:** ≈ 6 min (3-14)
+**Actual time:** ≈ 0.8 min agent (incl. 0.0 min checks) · human 0.3 min (1 questions) · 5 files · total ≈ 1.1 min
+**Files:** `skills/forge/phases/p2-brief.md`, `skills/forge/SKILL.md`, `README.md`, `README.fr.md`, `CHANGELOG.md`
+**Description:** `p2-brief.md` étape 3 : après la création de BRANCH_INPUT, lancer `checks.sh` attendu, résultat ni lu ni affiché ; jamais en mode délégué, comme au démarrage — la ligne `input/` ne dépend plus d'une relance de la détection d'état après une branche créée depuis `master`. `SKILL.md` « Chemins » et les deux README : ligne ajoutée au démarrage et à l'écriture du brief. CHANGELOG `[Unreleased]`. `checks.sh` inchangé.
+[x] Étape 4 de p2-brief, SKILL.md, deux README, CHANGELOG ; textes sans test, tests checks.sh verts (16)
+
 ## Risks
 - Deux sessions ouvertes en même temps sur la branche : la mesure d'une tâche prend le tour commencé en dernier, pas forcément celui de la session qui coche ; réel alors trop court.
 - Fausse rafale : une tâche finie sans modifier de fichier et cochée en moins de 1 min efface aussi la mesure de la précédente.
@@ -81,5 +89,6 @@ None
 | T5 — Tâches de relecture au plan | M | 2 | ≈ 5 min | ≈ 6.7 min agent (incl. 6.2 min checks) · human 0.0 min (0 questions) · 2 files · total ≈ 6.7 min | [x] |
 | T6 — Règle du type et documentation | S | 5 | ≈ 6 min | ≈ 0.7 min agent (incl. 0.2 min checks) · human 0.0 min (0 questions) · 5 files · total ≈ 0.7 min | [x] |
 | T7 — Tour sans début dans le journal | S | 3 | ≈ 5 min | ≈ 10.9 min agent (incl. 9.1 min checks) · human 0.0 min (0 questions) · 4 files · total ≈ 10.9 min | [x] |
-| **Total** (7/7 measured) | **5S, 2M** | **22** | **≈ 39 min** | **≈ 23.8 min** | |
-| **Unplanned** | | | | **≈ 21.6 min** | |
+| T8 — Contrôles relancés à l'écriture du brief | S | 5 | ≈ 6 min | ≈ 0.8 min agent (incl. 0.0 min checks) · human 0.3 min (1 questions) · 5 files · total ≈ 1.1 min | [x] |
+| **Total** (8/8 measured) | **6S, 2M** | **27** | **≈ 45 min** | **≈ 24.6 min** | |
+| **Unplanned** | | | | **≈ 24.4 min** | |

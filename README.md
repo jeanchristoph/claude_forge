@@ -122,7 +122,7 @@ forge/
 │   │   │   ├── update-notice.sh       (new version hook: background search at each /forge, wakes Claude when a newer version exists)
 │   │   │   └── plan-hook.sh           (tick hook: task marks, actual time, estimates and summary table of plan.md)
 │   │   └── scripts/              (called by the model and by the hooks)
-│   │       ├── checks.sh              (startup checks, run detached, and again at engrave: input/ and time-log.jsonl lines in .gitignore)
+│   │       ├── checks.sh              (startup checks, run detached, again when the brief is written and at engrave: input/ and time-log.jsonl lines in .gitignore)
 │   │       ├── engrave.sh             (shipping sequence: preview / run; run --model writes metrics.json first)
 │   │       ├── metrics.sh             (branch measure summary: writes metrics.json and the plan's **Actual:** line, reports the estimated vs actual line as JSON)
 │   │       ├── json.sh                (JSON rendering and hook JSON field reading, shared by the scripts)
@@ -200,7 +200,7 @@ Files generated in each project:
         └── 20260910-user-documentation-map.md ← client deliverable, named like every other file
 ```
 
-Keep `.forge/` tracked in git, except the branch `input/` folders and the hook's `time-log.jsonl` — the `.gitignore` block below does it; forge adds each missing line on its own, from a startup check run in the background, and checks again at every engrave before committing: a missing rule is added and the `.gitignore` ships with the commit, a journal or `input/` file already tracked is removed from the index (`git rm --cached`, kept on disk). Files already pushed stay in the history, never rewritten:
+Keep `.forge/` tracked in git, except the branch `input/` folders and the hook's `time-log.jsonl` — the `.gitignore` block below does it; forge adds each missing line on its own, from a startup check run in the background and again when a branch brief is written, and checks again at every engrave before committing: a missing rule is added and the `.gitignore` ships with the commit, a journal or `input/` file already tracked is removed from the index (`git rm --cached`, kept on disk). Files already pushed stay in the history, never rewritten:
 
 ```
 ###> claude/forge ###

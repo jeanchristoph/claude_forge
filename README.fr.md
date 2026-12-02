@@ -120,7 +120,7 @@ forge/
 │   │   │   ├── update-notice.sh       (hook de nouvelle version : recherche en arrière-plan à chaque /forge, réveille Claude si une version plus récente existe)
 │   │   │   └── plan-hook.sh           (hook de coche : marques de tâche, réel, estimations et tableau récapitulatif de plan.md)
 │   │   └── scripts/              (appelés par le modèle et par les hooks)
-│   │       ├── checks.sh              (contrôles de démarrage, lancés détachés, et repris à la livraison : lignes input/ et time-log.jsonl dans le .gitignore)
+│   │       ├── checks.sh              (contrôles de démarrage, lancés détachés, repris à l'écriture du brief et à la livraison : lignes input/ et time-log.jsonl dans le .gitignore)
 │   │       ├── engrave.sh             (séquence de livraison : preview / run ; run --model écrit d'abord metrics.json)
 │   │       ├── metrics.sh             (synthèse de mesure de la branche : écrit metrics.json et la ligne **Actual:** du plan, rend la ligne estimé / réel en JSON)
 │   │       ├── json.sh                (rendu JSON et lecture des champs du JSON des hooks, partagés par les scripts)
@@ -198,7 +198,7 @@ Fichiers générés dans chaque projet :
         └── 20260910-user-documentation-map.md ← livrable client, nommé comme tous les autres
 ```
 
-Garde `.forge/` suivi en git, sauf les dossiers `input/` des branches et le `time-log.jsonl` du hook — le bloc `.gitignore` ci-dessous s'en charge ; forge ajoute lui-même chaque ligne manquante, par un contrôle de démarrage lancé en arrière-plan, et vérifie de nouveau à chaque livraison avant de commiter : règle manquante ajoutée, `.gitignore` parti avec le commit, journal ou fichier `input/` déjà suivi retiré de l'index (`git rm --cached`, gardé sur disque). Les fichiers déjà poussés restent dans l'historique, jamais réécrit :
+Garde `.forge/` suivi en git, sauf les dossiers `input/` des branches et le `time-log.jsonl` du hook — le bloc `.gitignore` ci-dessous s'en charge ; forge ajoute lui-même chaque ligne manquante, par un contrôle de démarrage lancé en arrière-plan puis de nouveau à l'écriture du brief d'une branche, et vérifie de nouveau à chaque livraison avant de commiter : règle manquante ajoutée, `.gitignore` parti avec le commit, journal ou fichier `input/` déjà suivi retiré de l'index (`git rm --cached`, gardé sur disque). Les fichiers déjà poussés restent dans l'historique, jamais réécrit :
 
 ```
 ###> claude/forge ###

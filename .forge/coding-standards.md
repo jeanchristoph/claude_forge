@@ -48,3 +48,8 @@ Conventions de formulation pour les fichiers d'instructions du skill (`skill/SKI
 - Fichier modifié sans test qui le couvre → le signaler dans la note de la tâche.
 - Suite complète → une fois à chaque `grave`, avant la livraison, ou à la demande ; jamais pendant une tâche. Test rouge → livraison arrêtée, à corriger d'abord. Dispense : seulement si l'utilisateur la demande, pour ce `grave` seul. Commande dans `## Tools & access` de `.forge/project.md`.
 - Fichier de test → source `tests/test-runner.sh`, un `run_test` par cas, `report_results` en dernière ligne. Les cas tournent en parallèle : chacun n'écrit que dans son bac à sable.
+
+## Contrôles de démarrage
+
+- `scripts/checks.sh` appelé par une instruction du skill → toujours détaché, jamais attendu ni lu : `bash <SKILL_DIR>/scripts/checks.sh --root <ROOT> </dev/null >/dev/null 2>&1 &`, rien affiché, rien dans LOG — démarrage, écriture du brief et tout nouvel appel.
+- ⚠️ Seule exception : `engrave.sh`, qui l'appelle de l'intérieur et attend son résultat avant tout commit — la livraison ne commite jamais sans la règle `.gitignore` en place.

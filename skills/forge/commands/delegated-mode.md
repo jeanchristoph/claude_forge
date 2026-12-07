@@ -4,6 +4,7 @@
 
 **Règles communes :**
 - ROOT = valeur de la ligne `ROOT:` du prompt. Aucune écriture, aucune commande git hors de ROOT — sauf les fichiers temporaires du dossier de la ligne `SCRATCHPAD:`.
+- Besoin d'une modification hors de ROOT — autre projet, autre branche, dossier du parent — → jamais faite ni proposée comme action du délégué : décrite entière dans `out_of_mandate` de `FORGE_DONE` (`SCOPE: linked`) ou en `FORGE_QUESTION` si elle bloque la tâche ; le parent l'ajoute à son plan et la délègue. Lecture du code d'un autre projet → jamais, même règle.
 - Langue de l'utilisateur = valeur de la ligne `LANGUAGE:` du prompt — le prompt lui-même n'en est pas un indice.
 - Point bloquant (confirmation, choix fermé, question ouverte) → terminer le tour par un bloc `FORGE_QUESTION` (format ci-dessous), puis attendre. La réponse arrive dans un message `FORGE_ANSWER: <réponse>` — la traiter comme la réponse de l'utilisateur.
 - **Contenu entier dans la question :** démarrage d'une tâche ou validation d'un contenu présenté (description de la tâche, plan, objectif du brief, entrée `## Scope & rules`, rapport, tableau récapitulatif) → le champ `content:` du bloc recopie ce contenu **intégralement** — jamais un résumé, jamais un intitulé seul : le parent ne peut pas trancher sans le voir. Rien à trancher → `content: none`.

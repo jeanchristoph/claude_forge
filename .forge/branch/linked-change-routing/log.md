@@ -1,0 +1,2 @@
+- [2026-12-07 15:41] T1 done — trois ajouts recopiés tels quels (p5-resume.md, delegated-mode.md, CHANGELOG.md), suite de tests verte
+- [2026-12-07 15:33] Opened by delegation · T16

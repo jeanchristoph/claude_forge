@@ -13,6 +13,7 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 ### Fixed
 
 - A branch created from `master` or `main` by `/forge` now gets its `input/` folder kept out of git as soon as its brief is written: the startup check had run on `master`, where it does nothing, so the `.gitignore` line only came at the first engrave.
+- A change outside the project that comes up in the discussion, without a path given, now also goes through delegation: no question offers to edit the other project from the parent session, and the code of a linked project is only read by a read-only subagent. A delegate that needs a change outside its own folder reports it instead of making it.
 
 ## [0.13.11] — 2026-11-30
 

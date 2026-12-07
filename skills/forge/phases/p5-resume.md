@@ -258,6 +258,8 @@ Lire et exécuter intégralement le fichier de la première commande dont le dé
 **Déclencheur :** une demande vise un dossier hors de ROOT — chemin cité explicitement ou projet nommé sans ambiguïté — avec ou sans tâches du plan citées (ex: "fais T3 et T5 dans `../autre-projet`"), une seule branche liée. Plusieurs branches liées → « Essaim » ci-dessus.
 
 ⚠️ Demande hors plan qui vise le projet lié → « Demande hors périmètre » d'abord (tâche ajoutée au plan), puis cette délégation — jamais de worktree créé ni de code écrit par le parent, même pour une petite modification.
+⚠️ Solution en discussion qui exige de modifier un dossier hors de ROOT — proposée par l'utilisateur ou par le modèle, sans chemin cité — → même route : « Demande hors périmètre », puis cette délégation. Jamais d'option « je modifie `<projet>` », « je rédige le correctif » ni « je le fais ici » dans une `AskUserQuestion` : la seule option d'exécution est la délégation.
+⚠️ Lecture du code d'un projet lié demandée par l'utilisateur (« regarde le code de X ») ou nécessaire à une décision → sous-agent en lecture seule, qui rend sa conclusion ; jamais de lecture par le parent (invariant de `commands/delegation.md`).
 
 ### Délégation — branche du même dépôt → `commands/delegation.md`, section du même nom
 

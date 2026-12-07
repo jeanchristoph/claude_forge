@@ -34,8 +34,14 @@ commit_in() {
   git -C "$1" -c user.email=test@example.com -c user.name=test commit -q -m "$3"
 }
 
-merge_branch_into_master() {
-  git -C "$LINKED" merge -q --no-ff -m "merge" "$LINKED_BRANCH"
+add_remote() {
+  REMOTE_REPO="$SANDBOX/remote.git"
+  git init -q --bare "$REMOTE_REPO"
+  git -C "$LINKED" remote add origin "$REMOTE_REPO"
+}
+
+push_branch() {
+  git -C "$LINKED" push -q origin master "$LINKED_BRANCH" 2>/dev/null
 }
 
 cleanup() {
@@ -62,44 +68,70 @@ assert_worktree_present() {
 
 # ── Retrait ───────────────────────────────────────────────────────────────────
 
-test_removes_merged_and_clean_worktree() {
+test_removes_pushed_and_clean_worktree_without_merge() {
   local output
-  merge_branch_into_master
+  add_remote
+  push_branch
   output=$(cleanup)
   assert_equals removed "$(field status "$output")"
   [ -d "$WORKTREE" ] && { echo "    worktree still present"; exit 1; }
+  git -C "$LINKED" merge-base --is-ancestor "refs/heads/$LINKED_BRANCH" refs/heads/master && { echo "    branch merged"; exit 1; }
   git -C "$LINKED" show-ref --verify --quiet "refs/heads/$LINKED_BRANCH" || { echo "    branch deleted"; exit 1; }
 }
 
-test_removes_worktree_merged_only_on_remote() {
-  local remote="$SANDBOX/remote.git" output
-  git init -q --bare "$remote"
-  git -C "$LINKED" remote add origin "$remote"
-  git -C "$LINKED" push -q origin master "$LINKED_BRANCH" 2>/dev/null
-  git clone -q "$remote" "$SANDBOX/elsewhere" 2>/dev/null
-  git -C "$SANDBOX/elsewhere" -c user.email=t@e.com -c user.name=t merge -q --no-ff -m "pull request" "origin/$LINKED_BRANCH"
-  git -C "$SANDBOX/elsewhere" push -q origin master 2>/dev/null
+test_removes_pushed_worktree_once_merged() {
+  local output
+  add_remote
+  git -C "$LINKED" merge -q --no-ff -m "merge" "$LINKED_BRANCH"
+  push_branch
   output=$(cleanup)
   assert_equals removed "$(field status "$output")"
-  git -C "$LINKED" merge-base --is-ancestor "refs/heads/$LINKED_BRANCH" refs/heads/master && { echo "    merged locally"; exit 1; }
-  [ -d "$WORKTREE" ] && { echo "    worktree still present"; exit 1; }
-  return 0
+}
+
+test_reads_the_remote_after_a_fetch() {
+  local output
+  add_remote
+  git -C "$LINKED" push -q origin master "$LINKED_BRANCH" 2>/dev/null
+  git -C "$LINKED" update-ref -d "refs/remotes/origin/$LINKED_BRANCH"
+  output=$(cleanup)
+  assert_equals removed "$(field status "$output")"
 }
 
 # ── Worktree gardé ────────────────────────────────────────────────────────────
 
-test_keeps_unmerged_worktree() {
+test_keeps_worktree_without_remote() {
   local output
   output=$(cleanup)
   assert_equals kept "$(field status "$output")"
-  assert_equals "not merged" "$(field reason "$output")"
+  assert_equals "not pushed" "$(field reason "$output")"
+  assert_worktree_present
+}
+
+test_keeps_worktree_of_a_branch_never_pushed() {
+  local output
+  add_remote
+  git -C "$LINKED" push -q origin master 2>/dev/null
+  output=$(cleanup)
+  assert_equals "not pushed" "$(field reason "$output")"
+  assert_worktree_present
+}
+
+test_keeps_worktree_with_commits_not_pushed() {
+  local output
+  add_remote
+  push_branch
+  commit_in "$WORKTREE" later.csv "later"
+  output=$(cleanup)
+  assert_equals "not pushed" "$(field reason "$output")"
   assert_worktree_present
 }
 
 test_keeps_worktree_with_uncommitted_changes() {
   local output
-  merge_branch_into_master
-  printf 'draft\n' > "$WORKTREE/draft.md"
+  add_remote
+  push_branch
+  printf 'draft
+' > "$WORKTREE/draft.md"
   output=$(cleanup)
   assert_equals kept "$(field status "$output")"
   assert_equals "uncommitted changes" "$(field reason "$output")"
@@ -108,6 +140,8 @@ test_keeps_worktree_with_uncommitted_changes() {
 
 test_never_removes_main_working_tree() {
   local output
+  add_remote
+  push_branch
   git -C "$LINKED" worktree remove "$WORKTREE"
   git -C "$LINKED" checkout -q "$LINKED_BRANCH"
   output=$(cleanup)
@@ -118,59 +152,9 @@ test_never_removes_main_working_tree() {
 
 test_reports_absent_without_worktree_for_branch() {
   local output
-  merge_branch_into_master
   git -C "$LINKED" worktree remove "$WORKTREE"
   output=$(cleanup)
   assert_equals '{"worktree":null,"status":"absent","reason":null}' "$output"
-}
-
-# ── Branches cibles de la livraison (--merged-into) ───────────────────────────
-
-merge_branch_into_dev() {
-  git -C "$LINKED" branch dev master
-  git -C "$LINKED" worktree add -q "$SANDBOX/dev" dev 2>/dev/null
-  git -C "$SANDBOX/dev" -c user.email=t@e.com -c user.name=t merge -q --no-ff -m "merge into dev" "$LINKED_BRANCH"
-  git -C "$LINKED" worktree remove "$SANDBOX/dev"
-}
-
-test_removes_worktree_merged_only_into_a_target_branch() {
-  local output
-  merge_branch_into_dev
-  output=$(bash "$CLEANUP_SCRIPT" --linked "$LINKED" --branch "$LINKED_BRANCH" --merged-into dev)
-  assert_equals removed "$(field status "$output")"
-  [ -d "$WORKTREE" ] && { echo "    worktree still present"; exit 1; }
-  return 0
-}
-
-test_keeps_worktree_merged_into_dev_without_merged_into() {
-  local output
-  merge_branch_into_dev
-  output=$(cleanup)
-  assert_equals "not merged" "$(field reason "$output")"
-  assert_worktree_present
-}
-
-test_removes_worktree_merged_into_target_only_on_remote() {
-  local remote="$SANDBOX/remote.git" output
-  git init -q --bare "$remote"
-  git -C "$LINKED" remote add origin "$remote"
-  git -C "$LINKED" branch dev master
-  git -C "$LINKED" push -q origin master dev "$LINKED_BRANCH" 2>/dev/null
-  git clone -q "$remote" "$SANDBOX/elsewhere" 2>/dev/null
-  git -C "$SANDBOX/elsewhere" checkout -q dev
-  git -C "$SANDBOX/elsewhere" -c user.email=t@e.com -c user.name=t merge -q --no-ff -m "merge into dev" "origin/$LINKED_BRANCH"
-  git -C "$SANDBOX/elsewhere" push -q origin dev 2>/dev/null
-  output=$(bash "$CLEANUP_SCRIPT" --linked "$LINKED" --branch "$LINKED_BRANCH" --merged-into dev)
-  assert_equals removed "$(field status "$output")"
-}
-
-test_keeps_uncommitted_worktree_even_merged_into_target() {
-  local output
-  merge_branch_into_dev
-  printf 'draft\n' > "$WORKTREE/draft.md"
-  output=$(bash "$CLEANUP_SCRIPT" --linked "$LINKED" --branch "$LINKED_BRANCH" --merged-into dev)
-  assert_equals "uncommitted changes" "$(field reason "$output")"
-  assert_worktree_present
 }
 
 # ── Arguments ─────────────────────────────────────────────────────────────────
@@ -184,16 +168,15 @@ test_rejects_missing_branch() {
 
 # ── Exécution ─────────────────────────────────────────────────────────────────
 
-run_test test_removes_merged_and_clean_worktree "retire le worktree d'une branche fusionnée au working tree propre, branche gardée"
-run_test test_removes_worktree_merged_only_on_remote "retire le worktree d'une branche fusionnée seulement sur la branche distante"
-run_test test_keeps_unmerged_worktree "garde le worktree d'une branche non fusionnée"
+run_test test_removes_pushed_and_clean_worktree_without_merge "retire le worktree d'une branche poussée au working tree propre, sans fusion, branche gardée"
+run_test test_removes_pushed_worktree_once_merged "retire le worktree d'une branche poussée et fusionnée"
+run_test test_reads_the_remote_after_a_fetch "lit la branche distante après un fetch"
+run_test test_keeps_worktree_without_remote "garde le worktree d'un projet lié sans remote"
+run_test test_keeps_worktree_of_a_branch_never_pushed "garde le worktree d'une branche jamais poussée"
+run_test test_keeps_worktree_with_commits_not_pushed "garde le worktree d'une branche aux commits non poussés"
 run_test test_keeps_worktree_with_uncommitted_changes "garde un worktree aux modifications non commitées"
 run_test test_never_removes_main_working_tree "ne retire jamais le dossier principal du projet lié"
 run_test test_reports_absent_without_worktree_for_branch "rend absent quand aucun worktree n'extrait la branche"
-run_test test_removes_worktree_merged_only_into_a_target_branch "retire le worktree fusionné dans une branche cible passée par --merged-into"
-run_test test_keeps_worktree_merged_into_dev_without_merged_into "garde un worktree fusionné dans dev sans --merged-into"
-run_test test_removes_worktree_merged_into_target_only_on_remote "retire le worktree fusionné dans la cible sur origin seulement"
-run_test test_keeps_uncommitted_worktree_even_merged_into_target "garde un worktree non commité même fusionné dans la cible"
 run_test test_rejects_missing_branch "refuse un appel sans branche"
 
 report_results

@@ -1,14 +1,12 @@
 #!/bin/bash
-# Retrait du worktree d'une branche liée une fois cette branche fusionnée dans la branche par défaut du projet lié,
-# ou dans l'une des branches cibles de la livraison (--merged-into : une livraison limitée à dev compte).
-#   Appelé par la livraison relayée (commands/engrave.md) et par la clôture de la branche parente (commands/closure.md).
-#   Retire seulement si : worktree distinct du dossier principal du projet lié, working tree propre, branche fusionnée
-#   dans la branche par défaut (master puis main) ou une branche de --merged-into, locale ou origin/<branche> après
-#   fetch — par git worktree remove,
-#   jamais --force. Sinon le worktree est gardé, la raison dans le JSON.
+# Retrait du worktree d'une branche liée une fois cette branche poussée, fusionnée ou non.
+#   Appelé par la livraison relayée (commands/engrave.md), après chaque run réussi d'un projet lié, et par la clôture
+#   de la branche parente (commands/closure.md).
+#   Retire seulement si : worktree distinct du dossier principal du projet lié, working tree propre, branche poussée
+#   (origin/<branche> égale à la branche locale, après fetch) — par git worktree remove, jamais --force.
+#   Sinon le worktree est gardé, la raison dans le JSON. La branche n'est jamais supprimée.
 #   Aucun worktree pour la branche → status absent : rien à retirer.
-# ⚠️ Fusion par squash ou rebase (pull request) : la branche n'est pas ancêtre de la branche par défaut → gardé, not merged.
-# Usage : linked-worktree-cleanup.sh --linked <dossier du projet lié> --branch <branche liée> [--merged-into <b>[,<b>…]]
+# Usage : linked-worktree-cleanup.sh --linked <dossier du projet lié> --branch <branche liée>
 # Sortie : 0 JSON écrit sur une ligne, {"worktree":<chemin|null>,"status":"removed|kept|absent","reason":<raison|null>}
 #          · 1 usage, sans JSON
 
@@ -20,25 +18,22 @@ readonly EXIT_USAGE=1
 readonly STATUS_REMOVED="removed"
 readonly STATUS_KEPT="kept"
 readonly STATUS_ABSENT="absent"
-readonly REASON_NOT_MERGED="not merged"
+readonly REASON_NOT_PUSHED="not pushed"
 readonly REASON_UNCOMMITTED="uncommitted changes"
 readonly REASON_MAIN_WORKING_TREE="main working tree"
 readonly REASON_GIT_ERROR="git error"
-readonly DEFAULT_BRANCH_CANDIDATES=(master main)
 readonly REMOTE="origin"
 
 LINKED=""
 BRANCH=""
 WORKTREE=""
 MAIN_WORKTREE=""
-MERGED_INTO=""
-INTEGRATION_BRANCHES=()
 
 # ── Arguments ─────────────────────────────────────────────────────────────────
 
 fail_usage() {
   echo "linked-worktree-cleanup: $1" >&2
-  echo "usage: linked-worktree-cleanup.sh --linked <dir> --branch <branch> [--merged-into <branch>[,<branch>...]]" >&2
+  echo "usage: linked-worktree-cleanup.sh --linked <dir> --branch <branch>" >&2
   exit $EXIT_USAGE
 }
 
@@ -47,7 +42,6 @@ parse_arguments() {
     case $1 in
       --linked) [ $# -ge 2 ] || fail_usage "$1 needs a value"; LINKED=$2; shift 2 ;;
       --branch) [ $# -ge 2 ] || fail_usage "$1 needs a value"; BRANCH=$2; shift 2 ;;
-      --merged-into) [ $# -ge 2 ] || fail_usage "$1 needs a value"; MERGED_INTO=$2; shift 2 ;;
       *)        fail_usage "unknown argument $1" ;;
     esac
   done
@@ -92,49 +86,15 @@ working_tree_state() {
   [ -z "$changes" ]
 }
 
-has_ref() {
-  git -C "$LINKED" show-ref --verify --quiet "$1"
-}
-
-has_remote() {
-  git -C "$LINKED" remote get-url "$REMOTE" > /dev/null 2>&1
-}
-
-# Branche par défaut du projet lié dans REPLY : master puis main, locale ou distante. Sortie 1 si aucune.
-default_branch() {
-  local candidate
-  for candidate in "${DEFAULT_BRANCH_CANDIDATES[@]}"; do
-    REPLY=$candidate
-    has_ref "refs/heads/$candidate" && return 0
-    has_ref "refs/remotes/$REMOTE/$candidate" && return 0
-  done
-  return 1
-}
-
-is_ancestor_of() {
-  has_ref "$1" && git -C "$LINKED" merge-base --is-ancestor "refs/heads/$BRANCH" "$1" 2>/dev/null
-}
-
-# Branches dont la fusion vaut retrait, dans INTEGRATION_BRANCHES : branche par défaut connue, puis celles de
-# --merged-into, la branche liée elle-même exclue. Sortie 1 si aucune.
-collect_integration_branches() {
-  local target
-  default_branch && INTEGRATION_BRANCHES+=("$REPLY")
-  local IFS=,
-  for target in $MERGED_INTO; do
-    [ -n "$target" ] && [ "$target" != "$BRANCH" ] && INTEGRATION_BRANCHES+=("$target")
-  done
-  [ ${#INTEGRATION_BRANCHES[@]} -gt 0 ]
-}
-
-# Fusion locale d'abord ; sinon un seul fetch (un échec réseau n'empêche pas de lire les références distantes connues).
-is_branch_merged() {
-  local branch
-  for branch in "${INTEGRATION_BRANCHES[@]}"; do is_ancestor_of "refs/heads/$branch" && return 0; done
-  has_remote || return 1
+# Branche poussée : origin/<BRANCH> pointe sur le même commit que la branche locale, après un fetch
+# (un échec réseau n'empêche pas de lire la référence distante connue). Sans remote → non poussée.
+is_branch_pushed() {
+  local local_commit remote_commit
+  git -C "$LINKED" remote get-url "$REMOTE" > /dev/null 2>&1 || return 1
   git -C "$LINKED" fetch --quiet "$REMOTE" > /dev/null 2>&1
-  for branch in "${INTEGRATION_BRANCHES[@]}"; do is_ancestor_of "refs/remotes/$REMOTE/$branch" && return 0; done
-  return 1
+  local_commit=$(git -C "$LINKED" rev-parse --verify --quiet "refs/heads/$BRANCH") || return 1
+  remote_commit=$(git -C "$LINKED" rev-parse --verify --quiet "refs/remotes/$REMOTE/$BRANCH") || return 1
+  [ "$local_commit" = "$remote_commit" ]
 }
 
 # ── Décision ──────────────────────────────────────────────────────────────────
@@ -148,8 +108,7 @@ main() {
   working_tree_state; state=$?
   [ $state -eq 2 ] && report "$STATUS_KEPT" "$REASON_GIT_ERROR"
   [ $state -eq 1 ] && report "$STATUS_KEPT" "$REASON_UNCOMMITTED"
-  collect_integration_branches || report "$STATUS_KEPT" "$REASON_GIT_ERROR"
-  is_branch_merged || report "$STATUS_KEPT" "$REASON_NOT_MERGED"
+  is_branch_pushed || report "$STATUS_KEPT" "$REASON_NOT_PUSHED"
   git -C "$LINKED" worktree remove "$WORKTREE" > /dev/null 2>&1 || report "$STATUS_KEPT" "$REASON_GIT_ERROR"
   report "$STATUS_REMOVED"
 }

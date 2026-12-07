@@ -125,7 +125,7 @@ forge/
 │   │       ├── metrics.sh             (synthèse de mesure de la branche : écrit metrics.json et la ligne **Actual:** du plan, rend la ligne estimé / réel en JSON)
 │   │       ├── json.sh                (rendu JSON et lecture des champs du JSON des hooks, partagés par les scripts)
 │   │       ├── latest-version.sh      (bash commun : install.json, dernier tag publié, comparaison de versions)
-│   │       ├── linked-worktree-cleanup.sh (retire un worktree lié une fois sa branche fusionnée, working tree propre seulement, en JSON)
+│   │       ├── linked-worktree-cleanup.sh (retire un worktree lié une fois sa branche poussée, working tree propre seulement, en JSON)
 │   │       ├── log-entry.sh           (entrée de LOG : horodatage lu sur l'horloge locale, entrée écrite en tête de log.md)
 │   │       ├── status.sh              (état au lancement : état, avancement, branches à reprendre, en JSON)
 │   │       ├── swarm-status.sh        (état de l'essaim : branches en cours, lançables, en attente, fusion simulée, en JSON)
@@ -483,15 +483,13 @@ Le worktree est rangé à côté du dépôt lié, dans `<dossier-lié>.worktrees
 `my-api.worktrees/export-csv` — et réutilisé s'il existe déjà. Le dossier propre du dépôt lié n'est jamais touché — ni checkout, ni écriture : tu
 peux continuer à y travailler à la main pendant que le sous-agent tourne. Un worktree ne porte que les fichiers
 versionnés : ni dépendances installées, ni `.env`, ni configuration locale — une tâche déléguée qui en a besoin
-revient bloquée, et le `.forge/` du lié doit être commité. Le worktree est retiré automatiquement une fois la
-branche liée fusionnée dans la branche par défaut du projet lié (`master`, puis `main`, locale ou `origin/` après
-un fetch) : après une livraison relayée qui la fusionne, ou à la clôture du parent pour une fusion faite hors
-forge — une pull request, par exemple. `linked-worktree-cleanup.sh` décide seul et ne force jamais : un worktree
-aux modifications non commitées, une branche non fusionnée (fusion par squash comprise) ou le dossier propre du
-dépôt lié sont gardés, et le compte rendu dit pourquoi. La branche liée elle-même n'est jamais supprimée. Une
-fusion dans l'une des branches cibles de la livraison compte aussi (`--merged-into` : une livraison limitée à `dev`
-retire le worktree une fois la branche dans `dev`), et un worktree gardé a toujours sa ligne au compte rendu, avec la
-commande de retrait prête à copier (`worktree: kept — <reason> · remove: git -C "<lié>" worktree remove "<worktree>"`).
+revient bloquée, et le `.forge/` du lié doit être commité. Le worktree est retiré automatiquement à chaque
+livraison du parent, et à sa clôture, fusion faite ou non, dès que son working tree est propre et que la branche
+liée est poussée (`origin/<branche>` égale à la branche locale, après un fetch). `linked-worktree-cleanup.sh` décide
+seul et ne force jamais : un worktree aux modifications non commitées, une branche non poussée ou le dossier propre
+du dépôt lié sont gardés, et le compte rendu dit pourquoi (`not pushed`, `uncommitted changes`, `main working tree`,
+`git error`). La branche liée elle-même n'est jamais supprimée, et un worktree gardé a toujours sa ligne au compte
+rendu, avec la commande de retrait prête à copier (`worktree: kept — <reason> · remove: git -C "<lié>" worktree remove "<worktree>"`).
 
 L'exécution se fait ensuite dans un **contexte forge étanche** : un sous-agent qui ne reçoit que le chemin
 du worktree, la branche liée, ta langue et l'ordre d'y exécuter le skill forge. Aucun `project.md`, aucun
@@ -507,8 +505,13 @@ le parent te l'affiche tel quel, puis pose la question.
 
 L'exécution se termine par un unique rapport `FORGE_DONE` : tâches faites, tâches bloquées avec leur
 raison, besoins hors mandat, fichiers touchés. Le parent coche alors — et seulement alors — chaque tâche
-déléguée `[x]` ou la marque `[!] blocked` avec la raison, une entrée de log par tâche. Rien n'est commité
-dans le dépôt lié à ce stade : sa livraison est proposée au moment où tu graves le parent (voir plus bas).
+déléguée `[x]` ou la marque `[!] blocked` avec la raison, une entrée de log par tâche. Toutes les tâches
+déléguées faites, aucune bloquée → le parent grave aussitôt la branche liée, sans question ni commande `grave` :
+commit et push de cette seule branche, jamais fusionnée, avec son tableau de compte rendu ; le worktree reste en
+place jusqu'à la livraison suivante du parent. Une tâche bloquée → rien n'est gravé, et le projet lié est
+proposé au moment où tu graves le parent (voir plus bas). Une branche gravée au retour n'est jamais fusionnée par
+forge : la livraison suivante du parent n'y trouve plus rien à graver et retire le worktree ; la fusionner depuis le
+dépôt lié ou par une pull request.
 ---
 
 ## Délégation vers une branche du même dépôt
@@ -532,7 +535,10 @@ l'objectif du brief, la validation du plan, le mode d'exécution, le feu vert av
 choisis valider et enchaîner à la validation du plan.
 
 L'exécution se termine par un `FORGE_DONE` d'une ligne : rien n'est écrit dans le plan ni le log du
-parent, puisque rien n'a été délégué. Le worktree reste en place — forge te rappelle
+parent, puisque rien n'a été délégué. Plan terminé — toutes les tâches `[x]`, aucune `[!]` —, le délégué grave
+aussitôt sa propre branche, sans question : commit et push, aucune fusion, compte rendu porté par son `FORGE_DONE`.
+Le parent recopie ce compte rendu, puis retire le worktree par `linked-worktree-cleanup.sh`, avec sa ligne
+`worktree`. Si le délégué n'a pas gravé, le worktree reste en place — forge te rappelle
 `git worktree remove <chemin>` pour quand la branche sera gravée.
 
 ---
@@ -546,8 +552,8 @@ plan avec ≥ 1 branche liée   → « Valider et lancer l'essaim » → délég
 
 L'essaim ne se limite pas au dépôt courant. Ses délégués sont des **unités** de deux types, lues par
 `swarm-status.sh` : `child` (tâche-branche de ce dépôt, fusionnée dans la parente par le parent) et `linked` (tâches
-ouvertes au même `**Linked branch:**`, dans un autre dépôt, jamais fusionnées par le parent, livrées par la livraison
-relayée). Les deux partagent les N places, le relais groupé, `swarm.md` (nouvelle colonne `Type`) et la reprise. Dès
+ouvertes au même `**Linked branch:**`, dans un autre dépôt, commitées et poussées au retour une fois toutes faites,
+jamais fusionnées par le parent). Les deux partagent les N places, le relais groupé, `swarm.md` (nouvelle colonne `Type`) et la reprise. Dès
 que le plan rédigé porte une unité lançable — comptée par le script sur le brouillon (`--plan`), jamais par le
 modèle —, « Valider et lancer l'essaim » passe en tête et « Valider et enchaîner » est annoncé en série ; une tâche
 liée ne passe jamais par la règle de branche (elle est déléguée quelle que soit sa taille) et n'entre jamais dans les
@@ -628,8 +634,8 @@ conflit de merge ou un push rejeté arrête la séquence et affiche l'erreur tel
 jamais forcé.
 
 **INVARIANT :** git opère uniquement sur le dépôt courant — jamais sur un autre dépôt ouvert en parallèle. Unique
-exception : un projet lié, pour la création du worktree à la délégation, pour la livraison relayée ci-dessous et
-pour le retrait de son worktree une fois sa branche fusionnée.
+exception : un projet lié, pour la création du worktree à la délégation, pour la gravure au retour d'un délégué,
+pour la livraison relayée ci-dessous et pour le retrait de son worktree une fois sa branche poussée.
 
 Quand le plan porte des tâches déléguées, graver le parent propose aussi de livrer chaque projet lié qui a des
 modifications non commitées : d'abord s'il faut le livrer, puis sur quelles branches — les mêmes que le parent,
@@ -639,9 +645,11 @@ ont leur propre tableau de compte rendu sous celui du parent, et la même comman
 cible absente du dépôt lié est ignorée, jamais créée. La livraison s'exécute dans le worktree ; une branche
 cible extraite dans un autre dossier — dossier propre du dépôt lié compris — est ignorée, la fusion se faisant
 depuis ce dossier-là. Le sous-agent délégué n'intervient jamais : la livraison
-relayée est du git pur, exécuté par le parent. Quand la livraison d'un projet lié a fusionné sa branche, son
-worktree est ensuite retiré si la branche a atteint la branche par défaut et que le working tree est propre ;
-une ligne `worktree` sous son tableau indique `removed` ou `kept` avec la raison.
+relayée est du git pur, exécuté par le parent. Ensuite, pour chaque projet lié du plan — livré (fusion faite ou
+non), écarté, ou sans rien à graver parce que déjà gravé au retour —, le worktree est retiré si son working tree est
+propre et sa branche poussée ; une ligne `worktree` sous son compte rendu indique `removed` ou `kept` avec la raison.
+Seule une livraison liée en échec garde son worktree sans contrôle. Un projet lié dont une livraison précédente a
+déjà retiré le worktree affiche simplement « nothing to engrave », sans question.
 
 Tout ce qui est publié sur la forge distante après une livraison — titre et notes de release, description de tag ou de PR — est rédigé en **anglais**, quelle que soit ta langue. Le message de commit suit la langue des commits du dépôt.
 
@@ -658,9 +666,9 @@ Forge confirme d'abord que le problème initial est bien résolu, en listant les
 S'il en reste, chacune est soldée : terminée (`[x]`), abandonnée (`[-]`) ou laissée ouverte. Une tâche
 bloquée `[!]` n'est jamais touchée, et `Solved` seul ne coche rien.
 
-Quand le plan porte des tâches déléguées à un projet lié, chaque worktree lié dont la branche est désormais
-fusionnée — par une livraison relayée ou hors forge, par une pull request — est retiré, sans question ; ceux qui
-restent sont listés avec leur raison (`not merged`, `uncommitted changes`).
+Quand le plan porte des tâches déléguées à un projet lié, chaque worktree lié encore en place est retiré, fusion
+faite ou non, sans question, dès que son working tree est propre et sa branche poussée ; ceux qui restent sont
+listés avec leur raison (`not pushed`, `uncommitted changes`).
 
 Si la branche a une tâche ClickUp ouverte, Forge rédige ensuite un rapport de clôture pour la tâche désignée
 par son marqueur `ticket.json`, écrit par `/forge-clickup` : texte brut, structuré et schématique, dans ta langue — labels

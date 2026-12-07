@@ -10,10 +10,17 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.12] — 2026-12-07
+
+### Changed
+
+- A delegate that comes back with every task done is now engraved right away, with no question: its branch is committed and pushed, never merged, so the work lands in commits as it goes; a linked worktree stays until the parent's next engrave. A linked project is engraved by the parent, a same-repository branch by the delegate itself; a delegate with a blocked task is left as it is.
+
 ### Fixed
 
 - A branch created from `master` or `main` by `/forge` now gets its `input/` folder kept out of git as soon as its brief is written: the startup check had run on `master`, where it does nothing, so the `.gitignore` line only came at the first engrave.
 - A change outside the project that comes up in the discussion, without a path given, now also goes through delegation: no question offers to edit the other project from the parent session, and the code of a linked project is only read by a read-only subagent. A delegate that needs a change outside its own folder reports it instead of making it.
+- A linked project's worktree is now removed at every engrave of the parent, merged or not, as soon as its tree is clean and its branch is pushed — nothing left to engrave included: an engrave without a target branch used to leave it behind. A kept worktree reports why (`not pushed`, `uncommitted changes`, `main working tree`, `git error`) with its removal command.
 
 ## [0.13.11] — 2026-11-30
 
@@ -531,7 +538,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...HEAD
+[0.13.12]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...v0.13.12
 [0.13.11]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.10...v0.13.11
 [0.13.10]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.9...v0.13.10
 [0.13.9]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.8...v0.13.9

@@ -84,7 +84,9 @@ Pour chaque tâche parente du mandat, dans l'ordre du plan :
 ⚠️ La note conserve toujours `delegated to <LINKED_REL> @ <LINKED_BRANCH>` : la livraison relayée s'appuie dessus pour retrouver le projet lié et sa branche.
 - Une entrée LOG parent par tâche : `T3 delegated to <LINKED_REL> — done` / `— blocked: <raison>`.
 
-`out_of_mandate` non vide → présenter chaque besoin à l'utilisateur, puis appliquer la « Surveillance des demandes complémentaires » de `phases/p5-resume.md` à chacun. Rendre compte : tâches vertes, tâches bloquées avec leur raison, fichiers touchés dans `<LINKED_WORKTREE>`. Le worktree reste en place : il est retiré automatiquement une fois `<LINKED_BRANCH>` fusionnée (« Retrait du worktree lié » de `commands/engrave.md`).
+Toutes les tâches du mandat dans `done`, aucune dans `blocked` → « Gravure au retour d'un délégué » de `commands/engrave.md`, aussitôt, sans question : commit et push de `<LINKED_BRANCH>`, sans fusion. Le worktree reste en place jusqu'à la Livraison du parent, qui le retire (« Retrait du worktree lié » de `commands/engrave.md`). Au moins une tâche `blocked` → rien n'est gravé.
+
+`out_of_mandate` non vide → présenter chaque besoin à l'utilisateur, puis appliquer la « Surveillance des demandes complémentaires » de `phases/p5-resume.md` à chacun. Rendre compte : tâches vertes, tâches bloquées avec leur raison, fichiers touchés dans `<LINKED_WORKTREE>`, puis le compte rendu de la gravure s'il y en a une.
 
 ⚠️ `<LINKED_WORKTREE>` ne porte que les fichiers versionnés : ni dépendances installées (`node_modules`, `vendor`), ni `.env`, ni configuration locale. Une tâche déléguée qui les exige → le sous-agent la remonte `blocked` avec sa raison.
 
@@ -166,7 +168,9 @@ Actions et détail associé — aucune autre :
 
 ### Retour — `FORGE_DONE` en `SCOPE: branch`
 
-Aucune écriture dans PLAN ni LOG parent : il n'y a pas de mandat. Rendre compte en une ligne — tâches `done`, tâches `blocked` avec leur raison — puis rappeler : "`git worktree remove "<WORKTREE>"` once the branch is engraved." Le worktree reste en place.
+Aucune écriture dans PLAN ni LOG parent : il n'y a pas de mandat. Rendre compte en une ligne — tâches `done`, tâches `blocked` avec leur raison —, puis recopier le compte rendu de livraison du `content` de `FORGE_DONE` s'il y en a un : le délégué a gravé `<X>` lui-même, plan terminé (« `SCOPE: branch` » de `commands/delegated-mode.md`).
+- Livraison du délégué en succès → « Retrait du worktree lié » de `commands/engrave.md`, `--linked` = ROOT, `--branch <X>`, avec sa ligne `worktree`.
+- Sinon → le worktree reste en place, rappeler : "`git worktree remove "<WORKTREE>"` once the branch is engraved."
 
 ### Prompt du sous-agent
 

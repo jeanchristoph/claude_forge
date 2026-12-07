@@ -2,7 +2,7 @@
 # Replays forge's own output for the README demo, with chosen timings.
 # Regenerate the GIF with: vhs docs/demo.tape   (see docs/README.md for prerequisites)
 #
-# Every line printed below is reproduced verbatim from the skill's phases.
+# Every line printed below follows the skill's own templates (skills/forge/phases/, skills/forge/commands/).
 # Never embellish: a reconstructed demo is fine, a demo showing behaviour the
 # tool does not have is not.
 
@@ -11,6 +11,7 @@ set -u
 BLUE=$'\033[38;5;39m'
 GREY=$'\033[38;5;245m'
 GREEN=$'\033[38;5;114m'
+YELLOW=$'\033[38;5;221m'
 BOLD=$'\033[1m'
 OFF=$'\033[0m'
 
@@ -27,69 +28,71 @@ prompt() {
 
 line() { printf '%s\n' "$1"; sleep 0.16; }
 pause() { sleep "$1"; }
+done_() { printf '%sDONE%s' "$GREEN" "$OFF"; }
 
 clear
 pause 0.8
 
+# ── Reprise ───────────────────────────────────────────────────────────────────
+
 prompt "/forge"
 
-line "${GREY}•${OFF} Bash(git branch --show-current)"
-line "  ${GREY}└ dev${OFF}"
+line "${GREY}•${OFF} Bash(status.sh --root .)"
+line "  ${GREY}└ {\"branch\":\"csv-export\",\"state\":\"active\",\"tasks\":{\"done\":1,\"open\":2}}${OFF}"
+line "${GREY}•${OFF} Read(.forge/branch/csv-export/plan.md)"
 line ""
-pause 0.5
-line "${GREY}•${OFF} Read(.forge/project.md)              ${GREY}└ 67 lines${OFF}"
-line "${GREY}•${OFF} Read(.forge/coding-standards.md)     ${GREY}└ 38 lines${OFF}"
-line "${GREY}•${OFF} Read(.forge/branch/dev/brief.md)     ${GREY}└ 12 lines${OFF}"
-line "${GREY}•${OFF} Read(.forge/branch/dev/log.md)       ${GREY}└ 40 lines (bounded)${OFF}"
-line "${GREY}•${OFF} Read(.forge/branch/dev/plan.md)      ${GREY}└ 126 lines${OFF}"
+pause 0.8
+line "${BOLD}csv-export${OFF} · active · 1/3 tasks"
 line ""
-pause 1.4
-line "${BOLD}Last session :${OFF} decision log split out of the brief; State 3 migrates"
-line "dated entries automatically, on resume only the last 10 are read."
+line "${BOLD}Last session:${OFF} T1 done — export format fixed; T2 delegated to ../my-api @ export-csv."
 pause 0.5
 line ""
-line "  ${GREY}Task                              Effort   Status${OFF}"
-line "  ${GREY}────────────────────────────────  ──────   ──────${OFF}"
-line "  T1 — Bounded log read             S        ${GREEN}[x]${OFF}"
-line "  T2 — Root installers              XS       [ ]"
-line "  T3 — MIT licence                  XS       [ ]"
-line ""
-pause 1.6
-line "Ready to start with T2?"
-pause 1.4
-
-prompt "go"
-
-line "T2 forged."
-pause 0.3
-line ""
-line "  • ${BOLD}install-windows.bat${OFF} — carries the -ExecutionPolicy Bypass that is the"
-line "    real friction on Windows, exit code propagated."
-line "  • ${BOLD}install-unix.sh${OFF} — executable bit versioned, so ./install-unix.sh works"
-line "    straight after a clone."
-line ""
-pause 1.2
-line "  ${GREY}Task                              Effort   Status${OFF}"
-line "  ${GREY}────────────────────────────────  ──────   ──────${OFF}"
-line "  T2 — Root installers              XS       ${GREEN}[x]${OFF}"
+line "  ${GREY}Task                        Effort  Files  Estimated  Actual          Status${OFF}"
+line "  ${GREY}──────────────────────────  ──────  ─────  ─────────  ──────────────  ──────${OFF}"
+line "  T1 — CSV export format      S       2      ≈ 4 min    ≈ 3.1 min agent ${GREEN}[x]${OFF}"
+line "  T2 — Export endpoint        M       4      ≈ 9 min    —               [ ]"
+line "  T3 — Download button        S       2      ≈ 4 min    —               [ ]"
 line ""
 pause 1.8
 
-prompt "engrave master"
+# ── Retour du délégué : gravure automatique ───────────────────────────────────
 
-line "${BOLD}Shipping — engrave master${OFF}"
+line "${GREY}•${OFF} Agent(forge delegate · ../my-api @ export-csv)"
+line "  ${GREY}└ FORGE_DONE — done: T1 ← parent T2 · actual ≈ 7.8 min${OFF}"
 line ""
-line "  ${GREY}#   Action     Detail${OFF}"
-line "  ${GREY}──  ────────   ─────────────────────────────────────────────${OFF}"
-line "  1   add        branch dev"
-line "  2   commit     \"Root launchers install-windows.bat and install-unix.sh\""
-line "  3   push       origin/dev"
-line "  4   merge      dev → master"
-line "  5   push       origin/master"
-line "  6   checkout   back to dev"
+pause 1.0
+line "T2 delegated to ../my-api — ${GREEN}done${OFF}. Every task done: engraved at once, no question."
 line ""
-pause 1.6
-line "No git command — git add included — runs before you confirm."
+line "${BOLD}../my-api${OFF}"
 line ""
-line "Run this sequence? OK?"
+line "  ${GREY}#  Branch      Operation  Result  Detail${OFF}"
+line "  ${GREY}─  ──────────  ─────────  ──────  ──────────────────────────────────${OFF}"
+line "  1  export-csv  add        $(done_)"
+line "  2  export-csv  commit     $(done_)    7be04d1 \"Add the CSV export endpoint\""
+line "  3  export-csv  push       $(done_)    origin: new branch"
+line ""
+pause 2.2
+
+# ── Gravure du parent : merges, worktree lié retiré ───────────────────────────
+
+prompt "engrave dev master"
+
+line "  ${GREY}#  Branch      Operation         Result  Detail${OFF}"
+line "  ${GREY}─  ──────────  ────────────────  ──────  ─────────────────────────────${OFF}"
+line "  1  csv-export  add               $(done_)"
+line "  2  csv-export  commit            $(done_)    a3f9c12 \"CSV export: format, endpoint\""
+line "  3  csv-export  push              $(done_)    origin: 9e1b2c4..a3f9c12"
+line "  4  dev         checkout          $(done_)"
+line "  5  dev         merge csv-export  $(done_)    fast-forward"
+line "  6  dev         push              $(done_)    origin: 7d0e3a1..a3f9c12"
+line "  7  master      checkout          $(done_)"
+line "  8  master      merge csv-export  $(done_)    merge commit 5c21e8f"
+line "  9  master      push              $(done_)    origin: 41b7d09..5c21e8f"
+line "  10 csv-export  checkout          $(done_)"
+line ""
+line "${GREY}Estimated ≈ 8 files · ≈ 17 min (9-35) · actual 8 files · 14.2 min${OFF}"
+line ""
+pause 1.0
+line "${BOLD}../my-api${OFF}: nothing to engrave."
+line "worktree: ${YELLOW}removed${OFF}"
 pause 3.5

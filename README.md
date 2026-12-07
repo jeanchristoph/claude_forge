@@ -127,7 +127,7 @@ forge/
 │   │       ├── metrics.sh             (branch measure summary: writes metrics.json and the plan's **Actual:** line, reports the estimated vs actual line as JSON)
 │   │       ├── json.sh                (JSON rendering and hook JSON field reading, shared by the scripts)
 │   │       ├── latest-version.sh      (shared bash: install.json, latest published tag, version comparison)
-│   │       ├── linked-worktree-cleanup.sh (removes a linked worktree once its branch is merged, clean tree only, as JSON)
+│   │       ├── linked-worktree-cleanup.sh (removes a linked worktree once its branch is pushed, clean tree only, as JSON)
 │   │       ├── log-entry.sh           (log entry: timestamp read from the local clock, entry written at the top of log.md)
 │   │       ├── status.sh              (startup status: state, progress, resumable branches, as JSON)
 │   │       ├── swarm-status.sh        (swarm status: running, launchable, waiting branches, simulated merge, as JSON)
@@ -483,14 +483,12 @@ The worktree sits next to the linked repository, in `<linked-folder>.worktrees/<
 `my-api.worktrees/export-csv` — and is reused when it already exists. The linked repository's own folder is never touched — no checkout,
 no write — so you can keep working in it by hand while the subagent runs. A worktree only holds versioned
 files: no installed dependencies, no `.env`, no local config — a delegated task that needs them comes back
-blocked, and the linked `.forge/` must be committed. The worktree is removed automatically once the linked
-branch is merged into the linked project's default branch (`master`, then `main`, local or `origin/` after a
-fetch): after a relayed engrave that merges it, or at the parent's closure for a merge done outside forge — a
-pull request, for instance. `linked-worktree-cleanup.sh` decides alone and never forces: a worktree with
-uncommitted changes, an unmerged branch (a squash merge included) or the linked repository's own folder is kept,
-and the report says why. The linked branch itself is never deleted. A merge into one of the engrave's target
-branches counts too (`--merged-into`: an engrave limited to `dev` removes the worktree once the branch is in `dev`),
-and a kept worktree always gets a report line with its ready-to-copy removal command
+blocked, and the linked `.forge/` must be committed. The worktree is removed automatically at every engrave of
+the parent, and at its closure, merged or not, as soon as its tree is clean and the linked branch is pushed
+(`origin/<branch>` equal to the local branch, after a fetch). `linked-worktree-cleanup.sh` decides alone and never
+forces: a worktree with uncommitted changes, a branch not pushed or the linked repository's own folder is kept,
+and the report says why (`not pushed`, `uncommitted changes`, `main working tree`, `git error`). The linked branch
+itself is never deleted, and a kept worktree always gets a report line with its ready-to-copy removal command
 (`worktree: kept — <reason> · remove: git -C "<linked>" worktree remove "<worktree>"`).
 
 Execution then happens in a **sealed forge context**: a subagent that receives only the worktree path,
@@ -506,8 +504,12 @@ the brief entry — never a one-line summary: the parent shows it to you as is, 
 
 The run ends with a single `FORGE_DONE` report: tasks done, tasks blocked with their reason, needs outside
 the mandate, files touched. The parent then — and only then — checks each delegated task `[x]` or marks it
-`[!] blocked` with the reason, one log entry per task. Nothing is committed in the linked repository at that
-point: shipping it is offered when you engrave the parent (see below).
+`[!] blocked` with the reason, one log entry per task. When every delegated task is done and none blocked, the
+parent engraves the linked branch at once, with no question and no `grave` command: commit and push of that
+branch only, never merged, its report table shown; the worktree stays until the parent's next engrave. A blocked
+task means nothing is engraved, and the linked project is offered when you engrave the parent (see below). A branch
+engraved on return is never merged by forge: the parent's next engrave finds nothing left to engrave there and
+removes the worktree; merge it from the linked repository or through a pull request.
 
 ---
 
@@ -532,8 +534,11 @@ the brief objective, the plan validation, the execution mode, the go-ahead befor
 and chain when validating the plan.
 
 The run ends with a one-line `FORGE_DONE`: nothing is written into the parent plan or log, since nothing
-was delegated. The worktree is left in place — forge reminds you of `git worktree remove <path>` for once
-the branch is engraved.
+was delegated. When its plan is finished — every task `[x]`, none `[!]` — the delegate engraves its own branch
+at once, without a question: commit and push, no merge, the report carried in its `FORGE_DONE`. The parent copies
+that report, then removes the worktree through `linked-worktree-cleanup.sh`, with its `worktree` line. If the
+delegate did not engrave, the worktree is left in place — forge reminds you of `git worktree remove <path>` for
+once the branch is engraved.
 
 ---
 
@@ -546,8 +551,8 @@ plan with ≥ 1 linked branch    → "Validate and launch the swarm" → linked 
 
 The swarm is not limited to the current repository. Its delegates are **units** of two types, read by
 `swarm-status.sh`: `child` (a branch task of this repository, merged into the parent by the parent) and `linked`
-(the open tasks sharing one `**Linked branch:**`, in another repository, never merged by the parent and shipped by
-the relayed engrave). Both share the N slots, the grouped relay, `swarm.md` (new `Type` column) and the resume.
+(the open tasks sharing one `**Linked branch:**`, in another repository, committed and pushed on return once all its
+tasks are done, never merged by the parent). Both share the N slots, the grouped relay, `swarm.md` (new `Type` column) and the resume.
 As soon as the drafted plan holds one launchable unit — counted by the script on the draft (`--plan`), never by
 the model — "Validate and launch the swarm" comes first and "Validate and chain" is labelled as in series; linked
 tasks never go through the branch rule (they are delegated whatever their size) and never land in the parent's own
@@ -622,8 +627,8 @@ asked — they set the scope, they confirm nothing. A merge conflict or a reject
 with the error as is; nothing is ever forced.
 
 **INVARIANT:** git operates only on the current repo — never on another repo open in parallel. The one
-exception is a linked project: worktree creation when delegating, the relayed shipping below, and removing
-its worktree once its branch is merged.
+exception is a linked project: worktree creation when delegating, the engrave on a delegate's return, the
+relayed shipping below, and removing its worktree once its branch is pushed.
 
 When the plan carries delegated tasks, engraving the parent also offers to ship each linked project that
 has uncommitted changes: first whether to ship it at all, then onto which branches — the same branches as
@@ -634,9 +639,11 @@ linked project gets its own report table under the parent's, and the same comman
 everything; a target branch missing from the linked repository is skipped, never created. Shipping runs in the
 worktree; a target branch checked out in another folder — the linked repository's own folder included — is
 skipped, the merge being done from there. The delegated
-subagent is never involved: relayed shipping is plain git, run by the parent. When a linked run merged its
-branch, its worktree is then removed if the branch reached the default branch and the tree is clean; a
-`worktree` line under its table says `removed` or `kept` with the reason.
+subagent is never involved: relayed shipping is plain git, run by the parent. Then, for every linked project of
+the plan — shipped (merged or not), skipped, or with nothing to engrave because it was already engraved on return —
+the worktree is removed if its tree is clean and its branch pushed; a `worktree` line under its report says
+`removed` or `kept` with the reason. Only a linked run that failed keeps its worktree without a check. A linked
+project whose worktree an earlier engrave already removed just reads "nothing to engrave", with no question.
 
 Anything published on the remote forge after a delivery — release title and notes, tag or PR description — is written in **English**, whatever your language. The commit message follows the language of the repository's commits.
 
@@ -652,9 +659,9 @@ Forge first confirms the original goal is actually solved, listing the tasks sti
 settled one by one: done (`[x]`), dropped (`[-]`) or kept open. A blocked `[!]` task is never touched, and
 `Solved` alone checks nothing.
 
-When the plan carries tasks delegated to a linked project, each linked worktree whose branch is now merged —
-by a relayed engrave or outside forge, through a pull request — is removed, with no question; the ones kept
-are listed with their reason (`not merged`, `uncommitted changes`).
+When the plan carries tasks delegated to a linked project, each linked worktree still in place is removed,
+merged or not, with no question, once its tree is clean and its branch pushed; the ones kept are listed with
+their reason (`not pushed`, `uncommitted changes`).
 
 If the branch has an open ClickUp task, Forge then writes a closing report for the task named by its
 `ticket.json` marker, written by `/forge-clickup`: plain text, structured and schematic, in your language — labels included, the only

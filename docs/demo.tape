@@ -17,4 +17,4 @@ Type "clear && bash docs/demo.sh"
 Enter
 Show
 
-Sleep 34s
+Sleep 26s

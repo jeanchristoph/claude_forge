@@ -1,2 +1,6 @@
+- [2026-12-07 17:51] Démo refaite : reprise, retour d'un délégué gravé sans question, grave du parent qui retire le worktree lié ; GIF régénéré (25 s, 1,5 Mo)
+- [2026-12-07 17:46] Retrait des worktrees liés déplacé au grave du parent (projets liés sans run compris) ; la gravure au retour d'un délégué ne retire plus rien
+- [2026-12-07 17:13] T3 done — gravure automatique au retour d'un délégué au plan terminé ; SCOPE: branch gravé par le délégué lui-même (le parent n'écrit pas dans son worktree), suite de tests verte
+- [2026-12-07 17:07] T2 done — worktree lié retiré dès branche poussée et propre, --merged-into retiré, suite de tests verte
 - [2026-12-07 15:41] T1 done — trois ajouts recopiés tels quels (p5-resume.md, delegated-mode.md, CHANGELOG.md), suite de tests verte
 - [2026-12-07 15:33] Opened by delegation · T16

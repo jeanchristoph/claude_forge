@@ -18,13 +18,14 @@
 - **Projet lié non forgé** — `state` vaut `project_init` ou `coding_standards_init` → exécuter `phases/p0-project.md` puis `phases/p1-coding-standards.md` sous ROOT, sans `FORGE_QUESTION`, puis enchaîner sur le mandat. `project.md` et `coding-standards.md` décrivent le seul projet lié et partent avec BRANCH ; listés dans `files` de `FORGE_DONE`.
 - Le délégué ne réintroduit jamais le parent dans ce qu'il écrit — ni dossier, ni branche, ni ticket, ni client, ni donnée du parent dans le plan, le log, le code, le CHANGELOG ou un rapport écrit dans ROOT : le projet lié peut être public. Seules les références écrites dans les tâches du mandat sont reprises, telles quelles.
 - Plan validé → enchaîner toutes les tâches ouvertes dans l'ordre, sans question de mode : la validation du plan vaut accord.
-- Livraison non applicable : la livraison du projet lié est proposée au parent lors de son propre « grave ».
+- Livraison non applicable : le parent grave la branche liée à la réception de `FORGE_DONE`, toutes les tâches du mandat `done` (« Gravure au retour d'un délégué » de `commands/engrave.md`).
 - `FORGE_DONE` : `done` / `blocked` tracés `← parent T<n>`, `out_of_mandate` renseigné.
 
 **`SCOPE: branch` — branche du même dépôt :**
 - Pas de `## Origin`, pas de mandat : `project.md`, standards, brief, log et plan sont lus comme les phases le prescrivent.
 - **Chaque choix est relayé à l'utilisateur** par `FORGE_QUESTION` — objectif du brief, validation du plan, mode (enchaîner / choisir), feu vert avant chaque tâche. Le raccourci « plan validé vaut accord » ne s'applique pas, sauf choix explicite de `Validate and chain` à la validation du plan.
 - Livraison applicable, sous ROOT (le worktree), sans confirmation : compte rendu de livraison dans `content`.
+- Plan terminé — toutes les tâches `[x]`, aucune `[!]` → Livraison sans branche cible, aussitôt, sans `FORGE_QUESTION` : commit et push de BRANCH, aucune fusion ; compte rendu dans `content` de `FORGE_DONE`. Une tâche `[!]` → rien n'est gravé.
 - `FORGE_DONE` : `done` / `blocked` sans `← parent`, `out_of_mandate: none`, compte rendu d'une ligne.
 
 **`SWARM:` présent — branche fille d'un essaim** (`commands/swarm.md`), en plus des règles `SCOPE: branch` :

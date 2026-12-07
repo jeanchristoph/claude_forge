@@ -4,7 +4,7 @@
 
 **Autorisation :** la commande vaut autorisation pour cette séquence seulement — aucune confirmation avant `run`. Les questions `Linked` / `Linked branches` de l'étape 2 restent posées : elles fixent le périmètre, elles ne confirment rien.
 
-**INVARIANT :** git opère uniquement sur le dépôt courant — jamais sur un autre dépôt ouvert en parallèle. Unique exception : `<LINKED>`, pour la création du worktree par la « Délégation — projet lié » de `commands/delegation.md`, pour la livraison relayée et pour le « Retrait du worktree lié » ci-dessous — rien d'autre.
+**INVARIANT :** git opère uniquement sur le dépôt courant — jamais sur un autre dépôt ouvert en parallèle. Unique exception : `<LINKED>`, pour la création du worktree par la « Délégation — projet lié » de `commands/delegation.md`, pour la livraison relayée, pour la « Gravure au retour d'un délégué » et pour le « Retrait du worktree lié » ci-dessous — rien d'autre.
 
 **Publication hors dépôt :** tout texte publié sur la forge distante à la suite d'une livraison — titre et notes d'une release, description d'un tag ou d'une PR — est rédigé en **anglais**, quelle que soit la langue de l'utilisateur. Le message de commit, lui, suit la langue des commits du dépôt.
 
@@ -21,7 +21,8 @@ Mode délégué `SCOPE: branch` → `--root` vaut ROOT (le worktree) ; compte re
    - Sortie `1` → afficher l'erreur telle quelle, aucun projet lié livré. STOP — ne pas continuer.
    - Sortie `2` → rendre compte du parent selon le « Gabarit — compte rendu de livraison » ci-dessous, erreur git telle quelle sous le tableau, aucun projet lié livré. STOP — ne pas continuer.
 4. Pour chaque projet lié retenu, dans l'ordre du plan : exécuter le script en `run` avec ses arguments. Sortie `1` → retenir l'erreur ; sortie `2` → retenir le JSON et l'erreur. Passer au projet lié suivant ; le parent, déjà livré, n'est jamais repris.
-   - Sortie `0` avec au moins une action `merge` en `done` → « Retrait du worktree lié » ci-dessous, avant le projet lié suivant.
+   - Sortie `0`, fusion faite ou non → « Retrait du worktree lié » ci-dessous, avant le projet lié suivant. Appel obligatoire, jamais sauté.
+   - Projet lié du plan sans `run` — rien à graver, branche déjà gravée au retour du délégué, ou écarté par `Skip` → « Retrait du worktree lié » aussi, même règle. Seul un `run` en sortie `1` ou `2` garde le worktree sans appel.
 5. Rendre compte depuis le JSON de chaque `run`, parent puis chaque projet lié, selon le « Gabarit — compte rendu de livraison » ci-dessous.
 
 ⚠️ Aucune écriture dans LOG ni PLAN après la séquence — le compte rendu est du texte seul, le working tree reste tel que la livraison l'a laissé. Ce qui doit être journalisé l'est avant le `git add`.
@@ -46,7 +47,7 @@ Compte rendu de la Livraison : une ligne sous le tableau, depuis `metrics` — `
 
 **Déclencheur :** PLAN parent porte au moins une note `delegated to <LINKED_REL> @ <LINKED_BRANCH>` (« Délégation — projet lié » de `commands/delegation.md`). Aucune → étape 2 silencieuse, jamais mentionnée.
 
-**Vocabulaire :** `<LINKED>` = `<LINKED_REL>` de la note, résolu depuis ROOT ; une ancienne note à chemin absolu reste lue telle quelle · `<LINKED_GIT>` = dossier où la branche liée est extraite — le worktree qui porte `branch refs/heads/<LINKED_BRANCH>` dans `git -C <LINKED> worktree list --porcelain` ; aucun → `<LINKED>` lui-même (délégation ouverte avant les worktrees).
+**Vocabulaire :** `<LINKED>` = `<LINKED_REL>` de la note, résolu depuis ROOT ; une ancienne note à chemin absolu reste lue telle quelle · `<LINKED_GIT>` = dossier où la branche liée est extraite — le worktree qui porte `branch refs/heads/<LINKED_BRANCH>` dans `git -C <LINKED> worktree list --porcelain`, `<LINKED>` lui-même compris (délégation ouverte avant les worktrees) ; aucun → worktree déjà retiré par une livraison précédente : ignorer sans question, ligne "`<LINKED>`: nothing to engrave." au rendu final.
 
 **Pour chaque `<LINKED>` distinct, dans l'ordre du plan :**
 - `git -C <LINKED_GIT> status --porcelain` vide → ignorer sans question. Une ligne au rendu final : "`<LINKED>`: nothing to engrave."
@@ -61,19 +62,32 @@ Compte rendu de la Livraison : une ligne sous le tableau, depuis `metrics` — `
 
 ⚠️ Le sous-agent délégué n'est jamais sollicité pour livrer : la livraison relayée est du git pur, exécuté par le parent.
 
+### Gravure au retour d'un délégué
+
+**Déclencheur :** `FORGE_DONE` d'un projet lié dont toutes les tâches du mandat sont `done`, aucune `blocked` (« Retour — application de `FORGE_DONE` » de `commands/delegation.md`) — délégation isolée ou unité `linked` d'un essaim.
+
+**Autorisation :** portée par cette règle — aucune commande `grave`, aucune question. Ni la branche parente ni une branche cible ne sont touchées, et le worktree reste en place : il est retiré à la Livraison du parent (étape 4).
+
+**Réaction — dans l'ordre :**
+1. Retour appliqué au PLAN parent, coches et notes `delegated to` comprises.
+2. Message de commit du lié et `<LINKED_GIT>` : règles de la « Livraison relayée » ci-dessus. Aucun `<LINKED_GIT>` → rien à graver, STOP.
+3. Script en `run` : `--root <LINKED_GIT>`, `--branch <LINKED_BRANCH>`, son message, aucune branche citée — working tree propre, le `push` reste.
+4. Sortie `1` ou `2` → erreur telle quelle, aucune reprise.
+5. Compte rendu : ligne `<LINKED>` et tableau du « Gabarit — compte rendu de livraison » ci-dessous, sans ligne `worktree`.
+
+⚠️ Unité `child` d'un essaim → jamais : le parent la commite à sa fusion (`commands/swarm.md`). Délégation `SCOPE: branch` → le délégué grave lui-même (`commands/delegated-mode.md`).
+
 ### Retrait du worktree lié
 
-**Déclencheur :** étape 4 de la Livraison — `run` du projet lié en sortie `0`, fusion faite ou non : sans fusion, le worktree est gardé et sa commande de retrait affichée ; étape 4 de la Clôture (`commands/closure.md`), pour une fusion faite hors forge (pull request).
+**Déclencheur :** étape 4 de la Livraison — chaque projet lié du plan, `run` en sortie `0` fusion faite ou non, ou sans `run` ; retour d'une délégation `SCOPE: branch` gravée (`commands/delegation.md`) ; étape 4 de la Clôture (`commands/closure.md`).
 
-**Réaction :** `bash <SKILL_DIR>/scripts/linked-worktree-cleanup.sh --linked <LINKED> --branch <LINKED_BRANCH> --merged-into <branches cibles retenues pour le projet lié, séparées par des virgules>` — `--merged-into` omis sans branche cible et à la Clôture ; le script décide seul, jamais de `git worktree remove` à la main :
-- Retiré seulement si le worktree n'est pas `<LINKED>` lui-même, si son working tree est propre et si `<LINKED_BRANCH>` est fusionnée dans la branche par défaut de `<LINKED>` ou dans l'une des branches de `--merged-into` (une livraison limitée à `dev` compte), locale ou sur `origin` après `fetch` ; `git worktree remove` sans `--force`, la branche gardée.
-- JSON sur une ligne : `{"worktree":<chemin|null>,"status":"removed|kept|absent","reason":<raison|null>}` — raison de `kept` : `not merged`, `uncommitted changes`, `main working tree`, `git error` ; `absent` → aucun worktree n'extrait la branche, rien à retirer.
+**Réaction :** `bash <SKILL_DIR>/scripts/linked-worktree-cleanup.sh --linked <LINKED> --branch <LINKED_BRANCH>` — le script décide seul, jamais de `git worktree remove` à la main :
+- Retiré, fusion faite ou non, dès que le worktree n'est pas `<LINKED>` lui-même, que son working tree est propre et que `<LINKED_BRANCH>` est poussée (`origin/<LINKED_BRANCH>` égale à la branche locale, après `fetch`) ; `git worktree remove` sans `--force`, la branche gardée.
+- JSON sur une ligne : `{"worktree":<chemin|null>,"status":"removed|kept|absent","reason":<raison|null>}` — raison de `kept` : `not pushed`, `uncommitted changes`, `main working tree`, `git error` ; `absent` → aucun worktree n'extrait la branche, rien à retirer.
 - Compte rendu de la Livraison, une ligne sous le tableau du projet lié, jamais omise pour un worktree gardé :
   - `removed` → `worktree: removed` ;
   - `kept` → `worktree: kept — <reason> · remove: git -C "<LINKED>" worktree remove "<worktree>"` ; raison `uncommitted changes` → ` — commit or discard the changes first` ajouté ; raison `main working tree` → sans commande, ce dossier n'est jamais retiré ;
   - `absent` → aucune ligne.
-
-⚠️ Fusion par squash ou rebase : la branche n'est pas ancêtre de la branche par défaut → `kept — not merged`, jamais forcé.
 
 ### Script de livraison
 
@@ -124,6 +138,6 @@ Gabarit figé de l'étape 5, rempli depuis le JSON de `run` — crochets à remp
 - Détail `done` : `commit` → hash en inline code suivi du message de l'appel entre guillemets ; `push` → `detail` tel quel, plage en inline code ; `merge` → `detail` tel quel ; `detail` à `null` → cellule vide.
 - Détail `skipped` → `reason`. Détail `failed` → `reason`, suivie de ` — ` et des fichiers en inline code si `detail` est non nul. Détail `not_run` → cellule vide.
 - `status` du JSON à `failed` → erreur git telle quelle sous le tableau.
-- Projet lié → une ligne `<LINKED>` seule, puis son tableau au même format, puis sa ligne `worktree` (« Retrait du worktree lié »). Projet lié sans rien à graver → sa ligne "`<LINKED>`: nothing to engrave." à la place du tableau. Projet lié en sortie `1` → sa ligne `<LINKED>`, puis l'erreur telle quelle.
+- Projet lié → une ligne `<LINKED>` seule, puis son tableau au même format, puis sa ligne `worktree` (« Retrait du worktree lié »). Projet lié sans rien à graver → sa ligne "`<LINKED>`: nothing to engrave." à la place du tableau, puis sa ligne `worktree`. Projet lié écarté par `Skip` → sa ligne `<LINKED>` seule, puis sa ligne `worktree`. Projet lié en sortie `1` → sa ligne `<LINKED>`, puis l'erreur telle quelle.
 
 ⚠️ JSON jamais affiché brut ; compte rendu jamais complété d'une liste de fichiers — hors fichiers en conflit — ni d'un décompte de lignes, jamais remplacé par une phrase de résumé.

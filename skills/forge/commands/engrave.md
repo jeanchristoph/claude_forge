@@ -23,7 +23,7 @@ Mode délégué `SCOPE: branch` → `--root` vaut ROOT (le worktree) ; compte re
 4. Pour chaque projet lié retenu, dans l'ordre du plan : exécuter le script en `run` avec ses arguments. Sortie `1` → retenir l'erreur ; sortie `2` → retenir le JSON et l'erreur. Passer au projet lié suivant ; le parent, déjà livré, n'est jamais repris.
    - Sortie `0`, fusion faite ou non → « Retrait du worktree lié » ci-dessous, avant le projet lié suivant. Appel obligatoire, jamais sauté.
    - Projet lié du plan sans `run` — rien à graver, branche déjà gravée au retour du délégué, ou écarté par `Skip` → « Retrait du worktree lié » aussi, même règle. Seul un `run` en sortie `1` ou `2` garde le worktree sans appel.
-5. Rendre compte depuis le JSON de chaque `run`, parent puis chaque projet lié, selon le « Gabarit — compte rendu de livraison » ci-dessous.
+5. Rendre compte depuis le JSON de chaque `run`, parent puis chaque projet lié, selon le « Gabarit — compte rendu de livraison » ci-dessous. Puis `bash <SKILL_DIR>/scripts/status.sh --root <ROOT>` : `pending_checks` non vide → ligne `Contrôles restants : T<n> — <contrôle>, …` sous les tableaux, dans la langue de l'utilisateur ; vide → aucune ligne.
 
 ⚠️ Aucune écriture dans LOG ni PLAN après la séquence — le compte rendu est du texte seul, le working tree reste tel que la livraison l'a laissé. Ce qui doit être journalisé l'est avant le `git add`.
 

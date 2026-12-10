@@ -24,6 +24,22 @@ readonly LOG_LINES_SCANNED=40
 readonly LOG_ENTRIES_KEPT=10
 readonly TAB=$'\t'
 readonly CARRIAGE_RETURN=$'\r'
+readonly PENDING_CHECK_STATUS="check"
+# Plan courant : lignes de TASKS_PROGRAM, plus une ligne « plan<TAB>check<TAB>Tn<TAB>contrôle » par case de contrôle
+# restée vide. Case de contrôle : segment « ( ) <contrôle> » de la ligne de statut, segments séparés par « · » ;
+# « (v) » = contrôle fait. Elle suit la case de la tâche et ne change jamais son statut.
+readonly CURRENT_PLAN_PROGRAM="$TASKS_PROGRAM"'
+  title != "" && is_status_line($0) {
+    count = split(substr($0, 4), segments, / · /)
+    for (i = 1; i <= count; i++) {
+      segment = segments[i]
+      sub(/^[ \t]+/, "", segment)
+      if (segment ~ /^\( \) /) {
+        match(title, /^T[0-9]+/)
+        printf "%s\t'"$PENDING_CHECK_STATUS"'\t%s\t%s\n", plan, substr(title, RSTART, RLENGTH), substr(segment, 5)
+      }
+    }
+  }'
 
 ROOT="."
 BRANCH=""
@@ -34,6 +50,7 @@ DONE_COUNT=0
 OPEN_COUNT=0
 BLOCKED_COUNT=0
 OPEN_TASKS_JSON=""
+PENDING_CHECKS_JSON=""
 RECENT_LOG_JSON=""
 RESUMABLE_JSON=""
 
@@ -85,9 +102,10 @@ resolve_state() {
 
 load_current_plan() {
   [ -n "$BRANCH" ] && [ -f "$BRANCH_DIR/plan.md" ] || return 0
-  local plan task_status title
-  while IFS=$TAB read -r plan task_status title; do
+  local plan task_status title check
+  while IFS=$TAB read -r plan task_status title check; do
     case $task_status in
+      "$PENDING_CHECK_STATUS") add_pending_check "$title" "$check" ;;
       done)    DONE_COUNT=$((DONE_COUNT + 1)) ;;
       blocked) BLOCKED_COUNT=$((BLOCKED_COUNT + 1)) ;;
       open)
@@ -96,7 +114,16 @@ load_current_plan() {
         OPEN_TASKS_JSON+="${OPEN_TASKS_JSON:+,}$REPLY"
         ;;
     esac
-  done < <(awk "$TASKS_PROGRAM" "$BRANCH_DIR/plan.md")
+  done < <(awk "$CURRENT_PLAN_PROGRAM" "$BRANCH_DIR/plan.md")
+}
+
+# Usage : add_pending_check <tâche> <contrôle>
+add_pending_check() {
+  local task_json
+  json_escape "$1"
+  task_json=$REPLY
+  json_escape "$2"
+  PENDING_CHECKS_JSON+="${PENDING_CHECKS_JSON:+,}{\"task\":$task_json,\"check\":$REPLY}"
 }
 
 # Entrées les plus récentes, en tête de log.md : lecture bornée, jamais le fichier entier.
@@ -160,8 +187,8 @@ render_status() {
     "$DONE_COUNT" "$OPEN_COUNT" "$BLOCKED_COUNT" "$((DONE_COUNT + OPEN_COUNT + BLOCKED_COUNT))"
   REPLY=""
   target_exists_json
-  printf '"open_tasks":[%s],"recent_log":[%s],"resumable":[%s]%s}\n' \
-    "$OPEN_TASKS_JSON" "$RECENT_LOG_JSON" "$RESUMABLE_JSON" "$REPLY"
+  printf '"open_tasks":[%s],"pending_checks":[%s],"recent_log":[%s],"resumable":[%s]%s}\n' \
+    "$OPEN_TASKS_JSON" "$PENDING_CHECKS_JSON" "$RECENT_LOG_JSON" "$RESUMABLE_JSON" "$REPLY"
 }
 
 main() {

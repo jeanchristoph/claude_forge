@@ -10,6 +10,10 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+### Fixed
+
+- A task whose code is written and whose tests, if any, pass is now ticked in the same turn, even with a screen check, an install or a manual check still to do: each check left gets a `( )` box next to `[x]`, turned into `(v)` once confirmed, and is cited in the turn's report. Such tasks used to stay open and pile up, a later session asked to tick them in bulk, and their measured time was wrong. Checks left are listed by `status.sh` (`pending_checks`) and shown on resume, at closure and in the delivery report.
+
 ## [0.13.12] — 2026-12-07
 
 ### Changed

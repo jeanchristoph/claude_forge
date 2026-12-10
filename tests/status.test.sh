@@ -213,6 +213,37 @@ test_reads_plan_with_crlf_line_endings() {
   assert_contains '"open_tasks":["T1 — Tâche"]' "$(status)"
 }
 
+test_lists_pending_check_next_to_done_task() {
+  forge_project
+  write_branch_file master brief.md '## Objective\n'
+  write_branch_file master plan.md '## Tasks\n\n### T1 — Écran\n[x] ( ) contrôle à l'"'"'écran\n\n### T2 — Rien\n[x] fait\n'
+  assert_contains '"pending_checks":[{"task":"T1","check":"contrôle à l'"'"'écran"}]' "$(status)"
+}
+
+test_omits_check_marked_done() {
+  forge_project
+  write_branch_file master brief.md '## Objective\n'
+  write_branch_file master plan.md '## Tasks\n\n### T1 — Écran\n[x] (v) contrôle à l'"'"'écran · ( ) installation\r\n'
+  assert_contains '"pending_checks":[{"task":"T1","check":"installation"}]' "$(status)"
+}
+
+test_keeps_task_with_pending_check_done() {
+  forge_project
+  write_branch_file master brief.md '## Objective\n'
+  write_branch_file master plan.md '## Tasks\n\n### T1 — Écran\n[x] ( ) contrôle à l'"'"'écran\n'
+  local output
+  output=$(status)
+  assert_contains '"tasks":{"done":1,"open":0,"blocked":0,"total":1}' "$output"
+  assert_contains '"open_tasks":[]' "$output"
+}
+
+test_ignores_parentheses_outside_status_line() {
+  forge_project
+  write_branch_file master brief.md '## Objective\n'
+  write_branch_file master plan.md '## Tasks\n\n### T1 — Tâche\n( ) pas une case\n[x] fait · suite verte\n\n## Summary\n| T1 | [x] ( ) tableau |\n'
+  assert_contains '"pending_checks":[]' "$(status)"
+}
+
 # ── Journal ───────────────────────────────────────────────────────────────────
 
 test_returns_empty_log_when_file_is_absent() {
@@ -328,6 +359,10 @@ run_test test_ignores_dropped_micro_step "ignore une micro-étape abandonnée"
 run_test test_ignores_micro_steps_and_summary_table "ignore les micro-étapes et le tableau récapitulatif"
 run_test test_counts_task_without_status_line_as_open "compte comme ouverte une tâche sans ligne de statut"
 run_test test_reads_plan_with_crlf_line_endings "lit un plan en fins de ligne CRLF"
+run_test test_lists_pending_check_next_to_done_task "liste le contrôle restant à côté d'une tâche faite"
+run_test test_omits_check_marked_done "écarte un contrôle fait et garde le suivant, en CRLF"
+run_test test_keeps_task_with_pending_check_done "garde faite une tâche dont un contrôle reste à faire"
+run_test test_ignores_parentheses_outside_status_line "ignore des parenthèses hors de la ligne de statut"
 run_test test_returns_empty_log_when_file_is_absent "rend un journal vide quand log.md est absent"
 run_test test_keeps_ten_most_recent_log_entries "garde les dix entrées les plus récentes du journal"
 run_test test_escapes_quotes_and_backslashes_in_log "échappe guillemets et barres obliques inverses du journal"

@@ -9,9 +9,9 @@
    - Des entrées existent → afficher un résumé en tête : "**Last session :** [points clés]"
    - ⚠️ Jamais de lecture directe de `log.md` — la taille du fichier ne doit jamais peser sur le coût de la reprise.
 5. Lire `@.forge/branch/<BRANCH>/plan.md`
-6. Afficher le tableau d'avancement : `## Summary` du plan recopié tel quel (« Format du tableau d'avancement » ci-dessous). `.forge/branch/<BRANCH>/ticket.json` présent → afficher au-dessus une ligne `Ticket: [<code>](<url>)`.
-7. **Aucune tâche ouverte** — une `[!] blocked` n'est pas ouverte → aucun mode proposé. Demander en une ligne quoi faire ensuite, puis STOP.
-   > "Nothing open — what do we do next?"
+6. Afficher le tableau d'avancement : `## Summary` du plan recopié tel quel (« Format du tableau d'avancement » ci-dessous). `.forge/branch/<BRANCH>/ticket.json` présent → afficher au-dessus une ligne `Ticket: [<code>](<url>)`. `pending_checks` du JSON de « Détection d'état » non vide → afficher dessous une ligne `Contrôles restants : T<n> — <contrôle>, …`, dans la langue de l'utilisateur.
+7. **Aucune tâche ouverte** — une `[!] blocked` n'est pas ouverte → aucun mode proposé. Demander en une ligne quoi faire ensuite, contrôles restants cités, puis STOP.
+   > "Nothing open — what do we do next?" · avec contrôles restants : "Nothing open, checks left: T<n> — <check> — what do we do next?"
 
    Mode délégué `SCOPE: linked` (BRIEF contient `## Origin`) → aucune question : terminer par `FORGE_DONE` (section « Mode délégué » de `SKILL.md`). STOP.
    Mode délégué `SCOPE: branch` → la même question en `FORGE_QUESTION`, `options: none`, `content: none`.
@@ -60,6 +60,7 @@
 **Silencieuse (automatique)** — après tâche terminée ou événement notable :
 - Cocher `[x]`, ajouter note max 1 ligne, marquer `[!]` si bloqué. Coche → section « Mesure d'une tâche » ci-dessous. `## Summary` jamais édité à la main pour un statut, une estimation ou un réel : le hook le régénère.
   ⚠️ Coche par l'outil Edit sur la ligne de statut exacte de la tâche — jamais par `sed` ni par une expression régulière : `[ ]` y désigne un espace, et le remplacement corrompt le reste du fichier.
+  ⚠️ Tâche terminée = code écrit et tests verts quand la tâche en a. Un contrôle à l'écran, une installation ou une vérification manuelle encore à faire ne laisse jamais une tâche ouverte : cocher `[x]` dans le même tour, chaque contrôle restant en case `( )` à côté (« [x] ( ) contrôle à l'écran »), et cité dans le rapport du tour. `( )` passe à `(v)` quand l'utilisateur confirme le contrôle — aucune mesure, la case `[x]` ne change pas ; plusieurs contrôles séparés par ` · `. `[ ]` reste réservé à une tâche dont le code n'est pas fini ou pas commencé, `[!]` à une tâche bloquée. Jamais de question pour cocher en lot d'anciennes tâches au démarrage d'une session.
 - Script diffusé à part du déploiement git (section « Contenu généré » du SKILL) → ajouter l'étape dans `## Deployment` : quoi, moment d'exécution, numéros des tâches d'origine, chemin de la copie dans OUTPUT. `None` remplacé par la première étape. Étape qui exécute du SQL → « Script de déploiement SQL » de « Commandes — chargées à la demande » ci-dessous.
 
 **Substantielle (confirmation obligatoire)** — décrire la modification, puis poser le choix avec `AskUserQuestion` — `header` : `Plan`, options `Apply` / `Leave as is` — avant d'appliquer :

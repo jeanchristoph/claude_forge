@@ -4,7 +4,7 @@
 
 **Réaction — dans l'ordre :**
 
-1. **Confirmer** que le problème initial est bien résolu : rappeler en une ligne l'objectif tel que décrit dans `## Objective` du brief, lister les tâches `[ ]` de PLAN, puis poser le choix avec `AskUserQuestion` — `header` : `Closure`, options `Solved` / `Not yet`, ces tâches recopiées dans la question.
+1. **Confirmer** que le problème initial est bien résolu : rappeler en une ligne l'objectif tel que décrit dans `## Objective` du brief, lister les tâches `[ ]` de PLAN et les contrôles restants (`pending_checks` de `bash <SKILL_DIR>/scripts/status.sh --root <ROOT>`, ligne `Contrôles restants : T<n> — <contrôle>, …`, absente s'il n'y en a pas), puis poser le choix avec `AskUserQuestion` — `header` : `Closure`, options `Solved` / `Not yet`, ces tâches et ces contrôles recopiés dans la question.
    `Not yet` → demander ce qui reste, et STOP. Aucune suite sans `Solved`.
    `Solved` → `bash <SKILL_DIR>/scripts/metrics.sh --root <ROOT> --branch <BRANCH> --event closure --model <identifiant du modèle de la session>` (« Synthèse de mesure — `metrics.json` » de `commands/engrave.md`) ; elle part avec la prochaine Livraison, qui la réécrit avec `event` à `engrave` — valeurs cumulées depuis le début de la branche, seule la dernière synthèse compte.
 

@@ -70,6 +70,10 @@ Si BRIEF contient `## Origin` (`SCOPE: linked` — mandat) → les étapes ci-de
 **Linked branch:** [chemin relatif du projet lié] @ [branche]
 **Description:** [Ce qui doit être fait, comment, avec quels patterns]
 [ ]
+<!-- Contrôle encore à faire une fois la tâche cochée (écran, installation, vérification manuelle) : case ( ) après [x],
+     (v) une fois confirmé, segments séparés par « · » — « Règles de mise à jour du plan » de p5-resume.md
+[x] ( ) [contrôle à l'écran] · (v) [installation]
+-->
 
 <!-- Tâche L ou XL : décomposer en micro-étapes avant de démarrer
 [ ] T1.1 — ...

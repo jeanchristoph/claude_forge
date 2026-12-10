@@ -1,8 +1,8 @@
 # Plan — linked-change-routing
 **Objective:** Faire passer par la délégation toute modification hors du projet courant, même quand elle naît d'une discussion sans chemin cité, et réserver la lecture du code d'un projet lié à un sous-agent en lecture seule.
 **Date:** 2026-12-07
-**Estimate:** ≈ 10 files · ≈ 15 min (8-32)
-**Actual:** ≈ 21.6 min agent (incl. 14.4 min checks) · human 89.7 min (1 questions, 0.4 min) · delegates 1.8 min in parallel · total ≈ 111.3 min · partial (log started after the branch)
+**Estimate:** ≈ 19 files · ≈ 25 min (13-53)
+**Actual:** ≈ 30.7 min agent (incl. 18.3 min checks) · human 109.4 min (4 questions, 14.5 min) · delegates 1.8 min in parallel · total ≈ 140.1 min · partial (log started after the branch)
 **Origin:** T16
 
 ## Tasks
@@ -45,6 +45,33 @@
 4. `CHANGELOG.md` `[Unreleased]` `### Changed` ; lancer `bash tests/run-all.sh`.
 [x] `SCOPE: branch` gravé par le délégué lui-même (`delegated-mode.md` touché), suite verte
 
+### T4 — Case de contrôle `( )` / `(v)` à côté de la case de la tâche
+**Effort:** M
+**Estimated time:** ≈ 6 min (3-12)
+**Actual time:** ≈ 18.9 min agent (incl. 8.4 min checks) · human 105.1 min (3 questions) · 7 files · total ≈ 124.0 min
+**Files:** `skills/forge/phases/p5-resume.md`, `skills/forge/phases/p4-plan.md`, `skills/forge/scripts/status.sh`, `tests/status.test.sh`, `skills/forge/commands/closure.md`, `skills/forge/commands/engrave.md`, `CHANGELOG.md`
+**Description:**
+1. `p4-plan.md`, format d'une tâche : après `[x]`, une ou plusieurs cases `( ) <contrôle>` séparées par ` · ` ; `(v)` = contrôle fait. Ex. : `[x] ( ) contrôle à l'écran · (v) installation`.
+2. `p5-resume.md`, ligne « Tâche terminée » : exemple de note remplacé par `[x] ( ) contrôle à l'écran` ; tâche cochée `[x]` dans le même tour ; `( )` → `(v)` quand l'utilisateur confirme, sans mesure.
+3. `status.sh` : champ JSON `pending_checks` (`{task, check}` restés en `( )`) ; tests : `( )` listé, `(v)` absent, `[x] ( )` reste une tâche faite.
+4. Reprise (étape 6) : ligne `Contrôles restants : T<n> — <contrôle>, …` sous le tableau, seulement s'il y en a ; citée à l'étape 7.
+5. `closure.md` étape 1 et `engrave.md` gabarit du compte rendu : même ligne lue dans `pending_checks`, recopiée dans la question `Closure`.
+6. `CHANGELOG.md` `[Unreleased]` : entrée complétée.
+7. Lancer `bash tests/run-all.sh`.
+[x] ( ) relancer `/forge` à la reprise pour voir la ligne « Contrôles restants » · suite verte, 4 tests status.sh ajoutés
+
+### T5 — « Tests verts » seulement pour une tâche qui a des tests
+**Effort:** XS
+**Estimated time:** ≈ 4 min (2-9)
+**Actual time:** ≈ 2.1 min agent (incl. 1.9 min checks) · human 0.0 min (0 questions) · 2 files · total ≈ 2.1 min
+**Files:** `skills/forge/phases/p5-resume.md`, `CHANGELOG.md`
+**Depends on:** T4
+**Description:**
+1. `p5-resume.md` : « code écrit et tests verts » → « code écrit et tests verts quand la tâche en a », reste inchangé.
+2. `CHANGELOG.md` : « whose tests pass » → « whose tests, if any, pass ».
+3. Lancer `bash tests/run-all.sh`.
+[x] suite verte
+
 ## Deployment
 None
 
@@ -54,5 +81,7 @@ None
 | T1 — Délégation hors projet | XS | 3 | ≈ 5 min | ≈ 3.5 min agent (incl. 0.0 min checks) · human 0.0 min (0 questions) · 3 files · total ≈ 3.5 min | [x] |
 | T2 — Retrait du worktree lié après toute gravure réussie | S | 4 | ≈ 5 min | ≈ 3.7 min agent (incl. 2.6 min checks) · human 0.0 min (0 questions) · 4 files · total ≈ 3.7 min | [x] |
 | T3 — Gravure automatique au retour d'un délégué dont le plan est terminé | S | 3 | ≈ 5 min | ≈ 6.6 min agent (incl. 5.4 min checks) · human 0.0 min (0 questions) · 4 files · total ≈ 6.6 min | [x] |
-| **Total** (3/3 measured) | **1XS, 2S** | **10** | **≈ 15 min** | **≈ 13.8 min** | |
-| **Unplanned** | | | | **≈ 9.6 min** | |
+| T4 — Case de contrôle `( )` / `(v)` à côté de la case de la tâche | M | 7 | ≈ 6 min | ≈ 18.9 min agent (incl. 8.4 min checks) · human 105.1 min (3 questions) · 7 files · total ≈ 124.0 min | [x] |
+| T5 — « Tests verts » seulement pour une tâche qui a des tests | XS | 2 | ≈ 4 min | ≈ 2.1 min agent (incl. 1.9 min checks) · human 0.0 min (0 questions) · 2 files · total ≈ 2.1 min | [x] |
+| **Total** (5/5 measured) | **2XS, 2S, 1M** | **19** | **≈ 25 min** | **≈ 34.8 min** | |
+| **Unplanned** | | | | **≈ 0.0 min** | |

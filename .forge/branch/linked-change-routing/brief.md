@@ -33,3 +33,4 @@ Faire passer par la délégation toute modification hors du projet courant, mêm
 - `git worktree remove` sans `--force`, jamais de suppression de branche. Appel du script après chaque gravure réussie d'un projet lié obligatoire dans `engrave.md`. La Clôture garde son appel actuel.
 - Un délégué qui revient avec toutes ses tâches `done` est gravé automatiquement (commit + push de sa branche, sans fusion ni question), worktree lié gardé jusqu'au grave du parent ; un retour avec une tâche `blocked` n'est pas gravé.
 - Branche liée gravée au retour : le grave du parent ne la fusionne jamais ; il vérifie seulement qu'elle est gravée (working tree propre, branche poussée) et retire son worktree.
+- Tâche terminée = code écrit et tests verts quand elle en a. Un contrôle restant est une case `( )` à côté du `[x]`, passée à `(v)` une fois confirmé ; listé à la reprise, à la clôture et au grave ; il ne mesure rien.

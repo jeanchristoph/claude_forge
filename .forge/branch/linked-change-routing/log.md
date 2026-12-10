@@ -1,3 +1,5 @@
+- [2026-12-10 20:13] T5 done — « tests verts quand la tâche en a », CHANGELOG ajusté ; suite verte
+- [2026-12-10 20:11] T4 done — case de contrôle ( ) / (v) sur la ligne de statut, pending_checks dans status.sh, listés à la reprise, à la clôture et au grave ; suite verte
 - [2026-12-07 17:51] Démo refaite : reprise, retour d'un délégué gravé sans question, grave du parent qui retire le worktree lié ; GIF régénéré (25 s, 1,5 Mo)
 - [2026-12-07 17:46] Retrait des worktrees liés déplacé au grave du parent (projets liés sans run compris) ; la gravure au retour d'un délégué ne retire plus rien
 - [2026-12-07 17:13] T3 done — gravure automatique au retour d'un délégué au plan terminé ; SCOPE: branch gravé par le délégué lui-même (le parent n'écrit pas dans son worktree), suite de tests verte

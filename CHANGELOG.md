@@ -10,6 +10,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.13] — 2026-12-10
+
 ### Fixed
 
 - A task whose code is written and whose tests, if any, pass is now ticked in the same turn, even with a screen check, an install or a manual check still to do: each check left gets a `( )` box next to `[x]`, turned into `(v)` once confirmed, and is cited in the turn's report. Such tasks used to stay open and pile up, a later session asked to tick them in bulk, and their measured time was wrong. Checks left are listed by `status.sh` (`pending_checks`) and shown on resume, at closure and in the delivery report.
@@ -542,7 +544,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.13...HEAD
+[0.13.13]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...v0.13.13
 [0.13.12]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...v0.13.12
 [0.13.11]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.10...v0.13.11
 [0.13.10]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.9...v0.13.10

@@ -2,7 +2,7 @@
 **Objective:** Faire passer par la délégation toute modification hors du projet courant, même quand elle naît d'une discussion sans chemin cité, et réserver la lecture du code d'un projet lié à un sous-agent en lecture seule.
 **Date:** 2026-12-07
 **Estimate:** ≈ 19 files · ≈ 25 min (13-53)
-**Actual:** ≈ 30.7 min agent (incl. 18.3 min checks) · human 109.4 min (4 questions, 14.5 min) · delegates 1.8 min in parallel · total ≈ 140.1 min · partial (log started after the branch)
+**Actual:** ≈ 31.2 min agent (incl. 18.3 min checks) · human 109.4 min (4 questions, 14.5 min) · delegates 1.8 min in parallel · total ≈ 140.6 min · partial (log started after the branch)
 **Origin:** T16
 
 ## Tasks

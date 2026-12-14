@@ -1,3 +1,4 @@
+- [2026-12-14 03:08] T4 contrôle confirmé — ligne « Contrôles restants » affichée à la reprise
 - [2026-12-10 20:13] T5 done — « tests verts quand la tâche en a », CHANGELOG ajusté ; suite verte
 - [2026-12-10 20:11] T4 done — case de contrôle ( ) / (v) sur la ligne de statut, pending_checks dans status.sh, listés à la reprise, à la clôture et au grave ; suite verte
 - [2026-12-07 17:51] Démo refaite : reprise, retour d'un délégué gravé sans question, grave du parent qui retire le worktree lié ; GIF régénéré (25 s, 1,5 Mo)

@@ -2,7 +2,7 @@
 **Objective:** Faire passer par la délégation toute modification hors du projet courant, même quand elle naît d'une discussion sans chemin cité, et réserver la lecture du code d'un projet lié à un sous-agent en lecture seule.
 **Date:** 2026-12-07
 **Estimate:** ≈ 19 files · ≈ 25 min (13-53)
-**Actual:** ≈ 33.3 min agent (incl. 18.3 min checks) · human 119.7 min (4 questions, 14.5 min) · delegates 3.2 min in parallel · total ≈ 153.0 min · partial (log started after the branch)
+**Actual:** ≈ 35.8 min agent (incl. 18.3 min checks) · human 137.6 min (6 questions, 14.5 min) · delegates 3.2 min in parallel · total ≈ 173.4 min · partial (log started after the branch)
 **Origin:** T16
 
 ## Tasks
@@ -84,4 +84,4 @@ None
 | T4 — Case de contrôle `( )` / `(v)` à côté de la case de la tâche | M | 7 | ≈ 6 min | ≈ 18.9 min agent (incl. 8.4 min checks) · human 105.1 min (3 questions) · 7 files · total ≈ 124.0 min | [x] |
 | T5 — « Tests verts » seulement pour une tâche qui a des tests | XS | 2 | ≈ 4 min | ≈ 2.1 min agent (incl. 1.9 min checks) · human 0.0 min (0 questions) · 2 files · total ≈ 2.1 min | [x] |
 | **Total** (5/5 measured) | **2XS, 2S, 1M** | **19** | **≈ 25 min** | **≈ 34.8 min** | |
-| **Unplanned** | | | | **≈ 1.7 min** | |
+| **Unplanned** | | | | **≈ 4.2 min** | |

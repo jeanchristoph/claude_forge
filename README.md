@@ -608,13 +608,15 @@ it is an optimistic figure.
 
 One or more existing branches, named in the desired order (e.g. `"grave dev"`, `"grave master"`, `"grave dev master"`). `<BRANCH>` is merged into each named branch in turn, always from the starting branch — never chaining one named branch into the next.
 
-The sequence is run by `skills/forge/scripts/engrave.sh`, never rebuilt by hand: `run` executes `add`, `commit`, `push`,
-then for each named branch `checkout`, `merge` and `push` of that branch, and a final `checkout` back to `<BRANCH>`,
+The sequence is run by `skills/forge/scripts/engrave.sh`, never rebuilt by hand: `run` executes `add`, `commit`, `pull`, `push`,
+then for each named branch `checkout`, `pull`, `merge` and `push` of that branch, and a final `checkout` back to `<BRANCH>`,
 whatever the number of branches — one git operation per step — and returns JSON that Forge lays out as the report,
 even when a step fails (`preview` lists the same actions without running anything; the
 delivery does not call it). The script does the work, the model does the layout. A
 branch equal to `<BRANCH>` is left out; a missing branch, or one checked out in another worktree, is marked
-`skipped`; a clean working tree skips `add` and `commit` and still pushes. On a merge conflict or a rejected push the
+`skipped`; a clean working tree skips `add` and `commit` and still pulls and pushes. Each `pull` brings in the remote commits
+of the branch before it is merged into or pushed, by merge and never by rebase, so a local repository that is behind no longer
+stops the delivery; a branch never pushed has nothing to pull (`no remote branch`). On a pull or merge conflict, an unreachable remote or a rejected push the
 script stops: the failed step is `failed` with its reason (the conflicted files for a conflict), every later step
 `not_run` — never executed because the sequence stopped before it — and the conflict is left in place, resolved
 only when you ask. Run `bash tests/engrave.test.sh`
@@ -623,7 +625,7 @@ to check it.
 **No confirmation:** `grave` / `engrave` at the start of the message, alone or followed only by existing
 branches (`grave`, `grave dev master`) — the sequence runs at once, with no recap beforehand; any other
 text in the message means it is not a shipping request. The command authorizes that sequence only. The linked-project questions are still
-asked — they set the scope, they confirm nothing. A merge conflict or a rejected push stops the sequence
+asked — they set the scope, they confirm nothing. A pull or merge conflict, an unreachable remote or a rejected push stops the sequence
 with the error as is; nothing is ever forced.
 
 **INVARIANT:** git operates only on the current repo — never on another repo open in parallel. The one
@@ -647,7 +649,7 @@ project whose worktree an earlier engrave already removed just reads "nothing to
 
 Anything published on the remote forge after a delivery — release title and notes, tag or PR description — is written in **English**, whatever your language. The commit message follows the language of the repository's commits.
 
-The commit message is generated automatically — no separate confirmation on the message itself. No recap is shown beforehand: the whole sequence runs at once — add, commit, push, then every merge, with no prompt in between. Once the sequence has run, Forge writes nothing more — no log entry, no plan note: the report is plain text, on a fixed template — one table per project, one row per git operation, columns `#`, branch, operation, result in every language `DONE`, `SKIPPED`, `FAILED` or `HALTED` (`done`, `skipped`, `failed`, `not_run` in the JSON), detail: commit hash and message, pushed range or `up to date`, `fast-forward` / merge commit / `already up to date`, skip or failure reason, the git error under the table on failure — and the working tree stays exactly as the delivery left it.
+The commit message is generated automatically — no separate confirmation on the message itself. No recap is shown beforehand: the whole sequence runs at once — add, commit, pull, push, then every pull and merge, with no prompt in between. Once the sequence has run, Forge writes nothing more — no log entry, no plan note: the report is plain text, on a fixed template — one table per project, one row per git operation, columns `#`, branch, operation, result in every language `DONE`, `SKIPPED`, `FAILED` or `HALTED` (`done`, `skipped`, `failed`, `not_run` in the JSON), detail: commit hash and message, pushed range or `up to date`, `fast-forward` / merge commit / `already up to date`, skip or failure reason, the git error under the table on failure — and the working tree stays exactly as the delivery left it.
 
 ---
 

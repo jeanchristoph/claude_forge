@@ -8,7 +8,7 @@
 
 **Publication hors dépôt :** tout texte publié sur la forge distante à la suite d'une livraison — titre et notes d'une release, description d'un tag ou d'une PR — est rédigé en **anglais**, quelle que soit la langue de l'utilisateur. Le message de commit, lui, suit la langue des commits du dépôt.
 
-⚠️ Sortie `2` du script (conflit de merge, push rejeté) → séquence déjà arrêtée par le script ; ne rien forcer : jamais de `--force`, jamais de résolution de conflit sans demande.
+⚠️ Sortie `2` du script (conflit de pull ou de merge, distant injoignable, push rejeté) → séquence déjà arrêtée par le script ; ne rien forcer : jamais de `--force`, jamais de résolution de conflit sans demande.
 
 Mode délégué `SCOPE: branch` → `--root` vaut ROOT (le worktree) ; compte rendu de livraison recopié entier dans le `content` du bloc qui termine le tour. `SCOPE: linked` → Livraison non applicable (section « Mode délégué » de `SKILL.md`).
 
@@ -71,7 +71,7 @@ Compte rendu de la Livraison : une ligne sous le tableau, depuis `metrics` — `
 **Réaction — dans l'ordre :**
 1. Retour appliqué au PLAN parent, coches et notes `delegated to` comprises.
 2. Message de commit du lié et `<LINKED_GIT>` : règles de la « Livraison relayée » ci-dessus. Aucun `<LINKED_GIT>` → rien à graver, STOP.
-3. Script en `run` : `--root <LINKED_GIT>`, `--branch <LINKED_BRANCH>`, son message, aucune branche citée — working tree propre, le `push` reste.
+3. Script en `run` : `--root <LINKED_GIT>`, `--branch <LINKED_BRANCH>`, son message, aucune branche citée — working tree propre, `pull` et `push` restent.
 4. Sortie `1` ou `2` → erreur telle quelle, aucune reprise.
 5. Compte rendu : ligne `<LINKED>` et tableau du « Gabarit — compte rendu de livraison » ci-dessous, sans ligne `worktree`.
 
@@ -94,12 +94,13 @@ Compte rendu de la Livraison : une ligne sous le tableau, depuis `metrics` — `
 **Appel :** `bash <SKILL_DIR>/scripts/engrave.sh run --root <ROOT> --branch <BRANCH> --message "<message>" --model <identifiant du modèle de la session> [branches citées, dans l'ordre]` — autant de branches qu'en cite l'utilisateur, aucune comprise.
 
 **Le script porte la séquence entière** — ne jamais la recomposer en commandes git à la main :
-- `run` → exécute une opération git par action, dans cet ordre : `ignore` et `untrack` seulement quand ils ont à faire, puis `add`, `commit`, `push` de `<BRANCH>` ; pour chaque branche citée, `checkout` de la cible, `merge` de `<BRANCH>` — jamais la branche précédente de la chaîne —, `push` de la cible ; `checkout` final de retour sur `<BRANCH>` dès qu'une branche est citée. Premier échec git → arrêt, erreur git sur la sortie d'erreur ; conflit → dépôt laissé sur la cible, merge en cours.
+- `run` → exécute une opération git par action, dans cet ordre : `ignore` et `untrack` seulement quand ils ont à faire, puis `add`, `commit`, `pull`, `push` de `<BRANCH>` ; pour chaque branche citée, `checkout` de la cible, `pull` de la cible, `merge` de `<BRANCH>` — jamais la branche précédente de la chaîne —, `push` de la cible ; `checkout` final de retour sur `<BRANCH>` dès qu'une branche est citée. Premier échec git → arrêt, erreur git sur la sortie d'erreur ; conflit → dépôt laissé sur la branche en conflit, merge en cours.
+- `pull` → commits distants de la branche récupérés avant son `merge` et son `push`, par merge, jamais par rebase, quelle que soit la configuration git du poste : un dépôt local en retard n'arrête plus la livraison. Jamais de `git pull` ajouté à la main avant `run`.
 - JSON de `run`, écrit sur une ligne en succès comme en échec git : `{"branch":"<BRANCH>","status":"done|failed","actions":[{"step":1,"action":"add","branch":"<branche>","status":"<statut>","detail":<détail|null>,"reason":<raison|null>},…],"metrics":{…}}` — `metrics` présent avec `--model` et un dossier `.forge/branch/<BRANCH>/`.
 - Statut d'une action : `done` exécutée · `skipped` écartée avant exécution, `reason` dit pourquoi · `failed` en échec, `reason` = `conflict`, `rejected` ou `git error` · `not_run` non exécutée, la séquence s'étant arrêtée avant elle.
 - Fichiers locaux de forge — journal de mesure `time-log.jsonl`, fichiers apportés `.forge/branch/*/input/` — jamais commités, quelle que soit la branche de démarrage de `/forge` : `ignore` → règles forge manquantes ajoutées au `.gitignore` par `scripts/checks.sh`, `.gitignore` commité avec la livraison ; `untrack` → ces fichiers encore suivis retirés de l'index (`git rm --cached`), gardés sur disque. Projet sain → aucune des deux, séquence inchangée. L'historique déjà poussé n'est jamais réécrit.
-- `detail` d'une action `done` : `ignore` → `.gitignore` ; `untrack` → fichiers retirés, séparés par `, ` ; `commit` → hash court ; `push` → `<remote>: <ancien>..<nouveau>`, `<remote>: up to date` ou `<remote>: new branch` ; `merge` → `fast-forward`, `merge commit <hash court>` ou `already up to date` ; `add` / `checkout` → `null`. Action `failed` sur conflit → fichiers en conflit, séparés par `, `.
-- Branche citée égale à `<BRANCH>` → absente des actions. Branche absente → une seule action `merge` en `skipped`, `branch missing`, jamais créée. Branche extraite dans un autre worktree → idem, `checked out in another worktree`. Working tree propre → `add` et `commit` en `skipped`, `nothing to commit`, le `push` reste. Après un échec, une action `skipped` garde son statut et sa raison.
+- `detail` d'une action `done` : `ignore` → `.gitignore` ; `untrack` → fichiers retirés, séparés par `, ` ; `commit` → hash court ; `push` → `<remote>: <ancien>..<nouveau>`, `<remote>: up to date` ou `<remote>: new branch` ; `pull` et `merge` → `fast-forward`, `merge commit <hash court>` ou `already up to date` ; `pull` d'une branche jamais poussée → `no remote branch` ; `add` / `checkout` → `null`. Action `failed` sur conflit → fichiers en conflit, séparés par `, `.
+- Branche citée égale à `<BRANCH>` → absente des actions. Branche absente → une seule action `merge` en `skipped`, `branch missing`, jamais créée. Branche extraite dans un autre worktree → idem, `checked out in another worktree`. Working tree propre → `add` et `commit` en `skipped`, `nothing to commit`, `pull` et `push` restent. Après un échec, une action `skipped` garde son statut et sa raison.
 - Sorties : `0` succès · `1` usage ou garde (branche courante différente de `--branch`, message vide ou au-delà de 150 caractères), sans JSON · `2` échec git, JSON écrit.
 - `preview` → même liste d'actions en JSON, statut `planned` ou `skipped`, sans rien exécuter — jamais appelé par la Livraison.
 
@@ -112,15 +113,18 @@ Gabarit figé de l'étape 5, rempli depuis le JSON de `run` — crochets à remp
 |---|---|---|---|---|
 | 1 | `ship` | `add` | DONE | |
 | 2 | `ship` | `commit` | DONE | `a3f9c12` "[message]" |
-| 3 | `ship` | `push` | DONE | origin: `9e1b2c4..a3f9c12` |
-| 4 | `dev` | `checkout` | DONE | |
-| 5 | `dev` | `merge ship` | DONE | fast-forward |
-| 6 | `dev` | `push` | DONE | origin: `7d0e3a1..a3f9c12` |
-| 7 | `staging` | `merge ship` | SKIPPED | branch missing |
-| 8 | `master` | `checkout` | DONE | |
-| 9 | `master` | `merge ship` | FAILED | conflict — `README.md`, `CHANGELOG.md` |
-| 10 | `master` | `push` | HALTED | |
-| 11 | `ship` | `checkout` | HALTED | |
+| 3 | `ship` | `pull` | DONE | already up to date |
+| 4 | `ship` | `push` | DONE | origin: `9e1b2c4..a3f9c12` |
+| 5 | `dev` | `checkout` | DONE | |
+| 6 | `dev` | `pull` | DONE | fast-forward |
+| 7 | `dev` | `merge ship` | DONE | merge commit `5c21e8f` |
+| 8 | `dev` | `push` | DONE | origin: `7d0e3a1..5c21e8f` |
+| 9 | `staging` | `merge ship` | SKIPPED | branch missing |
+| 10 | `master` | `checkout` | DONE | |
+| 11 | `master` | `pull` | DONE | already up to date |
+| 12 | `master` | `merge ship` | FAILED | conflict — `README.md`, `CHANGELOG.md` |
+| 13 | `master` | `push` | HALTED | |
+| 14 | `ship` | `checkout` | HALTED | |
 
 [erreur git telle quelle]
 
@@ -130,12 +134,13 @@ Gabarit figé de l'étape 5, rempli depuis le JSON de `run` — crochets à remp
 |---|---|---|---|---|
 | 1 | `forge/ship` | `add` | DONE | |
 | 2 | `forge/ship` | `commit` | DONE | `7be04d1` "[message]" |
-| 3 | `forge/ship` | `push` | DONE | origin: new branch |
+| 3 | `forge/ship` | `pull` | DONE | no remote branch |
+| 4 | `forge/ship` | `push` | DONE | origin: new branch |
 ```
 
 - Une ligne par action du JSON, dans son ordre : `step`, `branch`, `action` — `merge` suivi de la branche fusionnée, `merge <BRANCH>` —, libellé du `status`, puis le détail.
 - Libellé du `status`, figé dans toutes les langues — jamais le code brut, jamais traduit : `done` → `DONE` · `skipped` → `SKIPPED` · `failed` → `FAILED` · `not_run` → `HALTED`. Raisons et détails gardés tels que le JSON les donne.
-- Détail `done` : `commit` → hash en inline code suivi du message de l'appel entre guillemets ; `push` → `detail` tel quel, plage en inline code ; `merge` → `detail` tel quel ; `detail` à `null` → cellule vide.
+- Détail `done` : `commit` → hash en inline code suivi du message de l'appel entre guillemets ; `push` → `detail` tel quel, plage en inline code ; `pull` et `merge` → `detail` tel quel, hash en inline code ; `detail` à `null` → cellule vide.
 - Détail `skipped` → `reason`. Détail `failed` → `reason`, suivie de ` — ` et des fichiers en inline code si `detail` est non nul. Détail `not_run` → cellule vide.
 - `status` du JSON à `failed` → erreur git telle quelle sous le tableau.
 - Projet lié → une ligne `<LINKED>` seule, puis son tableau au même format, puis sa ligne `worktree` (« Retrait du worktree lié »). Projet lié sans rien à graver → sa ligne "`<LINKED>`: nothing to engrave." à la place du tableau, puis sa ligne `worktree`. Projet lié écarté par `Skip` → sa ligne `<LINKED>` seule, puis sa ligne `worktree`. Projet lié en sortie `1` → sa ligne `<LINKED>`, puis l'erreur telle quelle.

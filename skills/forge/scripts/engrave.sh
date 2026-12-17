@@ -3,6 +3,8 @@
 #   preview → décrit la séquence en JSON sur une ligne, n'écrit rien
 #   run     → exécute la séquence, s'arrête au premier échec git, rend compte de chaque opération en JSON sur une ligne
 # Usage : engrave.sh <preview|run> --branch <BRANCH> --message <msg> [--root <dir>] [--model <id>] [target...]
+#   pull : avant chaque merge et avant le push de <BRANCH>, commits distants récupérés par merge, jamais par rebase —
+#   un dépôt local en retard ne fait plus rejeter le push
 #   --model : run écrit d'abord la synthèse de mesure (metrics.sh, .forge/branch/<BRANCH>/metrics.json) et la ligne
 #   **Actual:** de l'en-tête du plan, qui partent avec le commit ; son compte rendu est rendu sous « metrics » — sans
 #   dossier de branche forge, rien n'est écrit
@@ -29,6 +31,8 @@ readonly REASON_CHECKED_OUT_ELSEWHERE="checked out in another worktree"
 readonly REASON_CONFLICT="conflict"
 readonly REASON_REJECTED="rejected"
 readonly REASON_GIT_ERROR="git error"
+readonly DETAIL_NO_REMOTE_BRANCH="no remote branch"
+readonly LS_REMOTE_NO_MATCH=2
 readonly STATUS_PLANNED="planned"
 readonly STATUS_SKIPPED="skipped"
 readonly STATUS_DONE="done"
@@ -155,17 +159,19 @@ add_action() {
   ACTION_STATUSES+=("$status")
 }
 
-# Cible ignorée → une seule ligne merge ; sinon checkout, merge, push de la cible.
+# Cible ignorée → une seule ligne merge ; sinon checkout, pull, merge, push de la cible.
 add_target_actions() {
-  local reason
+  local reason remote
   reason=$(target_skip_reason "$1")
   if [ -n "$reason" ]; then
     add_action merge "$1" "" "$reason"
     return
   fi
   add_action checkout "$1" "" ""
+  remote=$(push_remote "$1")
+  add_action pull "$1" "$remote" ""
   add_action merge "$1" "" ""
-  add_action push "$1" "$(push_remote "$1")" ""
+  add_action push "$1" "$remote" ""
 }
 
 has_missing_ignore_rules() {
@@ -181,14 +187,16 @@ tracked_local_files() {
 # ignore / untrack ajoutées seulement quand elles ont à faire : une livraison saine garde sa séquence.
 # Le commit n'est sauté que si l'arbre est propre et qu'aucune des deux n'est prévue.
 build_actions() {
-  local commit_skip="" tracked has_local_fix=""
+  local commit_skip="" tracked has_local_fix="" remote
   if has_missing_ignore_rules; then add_action ignore "$BRANCH" "$GITIGNORE_FILE" ""; has_local_fix=1; fi
   tracked=$(tracked_local_files)
   if [ -n "$tracked" ]; then add_action untrack "$BRANCH" "$tracked" ""; has_local_fix=1; fi
   is_tree_clean && [ -z "$has_local_fix" ] && commit_skip=$REASON_NOTHING_TO_COMMIT
   add_action add "$BRANCH" "" "$commit_skip"
   add_action commit "$BRANCH" "$MESSAGE" "$commit_skip"
-  add_action push "$BRANCH" "$(push_remote "$BRANCH")" ""
+  remote=$(push_remote "$BRANCH")
+  add_action pull "$BRANCH" "$remote" ""
+  add_action push "$BRANCH" "$remote" ""
   local target has_target=""
   for target in ${TARGETS[@]+"${TARGETS[@]}"}; do
     [ "$target" = "$BRANCH" ] && continue
@@ -232,23 +240,44 @@ conflicted_files() {
   echo "$list"
 }
 
+# merge_outcome <HEAD avant> <HEAD après> <commit fusionné>
 merge_outcome() {
-  local before=$1 after=$2
+  local before=$1 after=$2 merged=$3
   if [ "$before" = "$after" ]; then echo "already up to date"; return; fi
-  if [ "$after" = "$(git_in_root rev-parse "$BRANCH")" ]; then echo "fast-forward"; return; fi
+  if [ "$after" = "$merged" ]; then echo "fast-forward"; return; fi
   echo "merge commit $(git_in_root rev-parse --short "$after")"
 }
 
-# Toujours <BRANCH> fusionnée dans la branche extraite, jamais la cible précédente de la chaîne.
-run_merge() {
-  local before
+# integrate_commits <ref fusionnée> <commande git…> : exécute la fusion dans la branche extraite, rend son résultat.
+integrate_commits() {
+  local merged_ref=$1 before
+  shift
   before=$(git_in_root rev-parse HEAD)
-  if ! git_in_root merge -q --no-edit "$BRANCH" >&2; then
+  if ! git_in_root "$@" >&2; then
     RESULT_DETAIL=$(conflicted_files)
     [ -n "$RESULT_DETAIL" ] && RESULT_REASON=$REASON_CONFLICT
     return 1
   fi
-  RESULT_DETAIL=$(merge_outcome "$before" "$(git_in_root rev-parse HEAD)")
+  RESULT_DETAIL=$(merge_outcome "$before" "$(git_in_root rev-parse HEAD)" "$(git_in_root rev-parse "$merged_ref")")
+}
+
+# Branche jamais poussée : rien à récupérer, ce n'est pas un échec.
+# --no-rebase --ff : même résultat quelle que soit la configuration pull.* du poste.
+run_pull() {
+  local remote ref="refs/heads/$1"
+  remote=$(push_remote "$1")
+  git_in_root ls-remote --exit-code "$remote" "$ref" > /dev/null
+  case $? in
+    0) ;;
+    "$LS_REMOTE_NO_MATCH") RESULT_DETAIL=$DETAIL_NO_REMOTE_BRANCH; return 0 ;;
+    *) return 1 ;;
+  esac
+  integrate_commits FETCH_HEAD pull -q --no-rebase --ff --no-edit "$remote" "$ref"
+}
+
+# Toujours <BRANCH> fusionnée dans la branche extraite, jamais la cible précédente de la chaîne.
+run_merge() {
+  integrate_commits "$BRANCH" merge -q --no-edit "$BRANCH"
 }
 
 # Ligne --porcelain de la ref poussée : « <flag>\t<src>:<dst>\t<résumé> » → « <flag>\t<résumé> ».

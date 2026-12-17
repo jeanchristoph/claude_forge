@@ -10,6 +10,12 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.14] — 2026-12-17
+
+### Fixed
+
+- An engrave run from a local repository behind its remote no longer ends in a rejected push: `engrave.sh` now pulls the shipped branch before its push and each target branch before the merge, by merge and never by rebase, whatever the machine's `pull.*` settings. Each `pull` is a step of the delivery report; a branch never pushed reads `no remote branch`, and a conflict during the pull stops the sequence like a merge conflict.
+
 ## [0.13.13] — 2026-12-10
 
 ### Fixed
@@ -544,7 +550,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.13...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.14...HEAD
+[0.13.14]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.13...v0.13.14
 [0.13.13]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...v0.13.13
 [0.13.12]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...v0.13.12
 [0.13.11]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.10...v0.13.11

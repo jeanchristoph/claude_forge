@@ -1,0 +1,1 @@
+- [2026-12-17 13:09] Pull par merge (--no-rebase --ff), jamais par rebase, aussi sur la branche livrée avant son push ; démo laissée hors périmètre

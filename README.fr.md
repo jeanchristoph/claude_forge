@@ -615,11 +615,13 @@ dépendances ne sont ni estimés ni mesurés, le chiffre est optimiste.
 Une ou plusieurs branches existantes, citées dans l'ordre voulu (ex : `"grave dev"`, `"grave master"`, `"grave dev master"`). `<BRANCH>` est mergée tour à tour dans chaque branche citée, toujours depuis la branche de départ — jamais en enchaînant une branche citée dans la suivante.
 
 La séquence est exécutée par `skills/forge/scripts/engrave.sh`, jamais recomposée à la main : `run` exécute `add`, `commit`,
-`push`, puis pour chaque branche citée `checkout`, `merge` et `push` de cette branche, et un `checkout` final de retour
+`pull`, `push`, puis pour chaque branche citée `checkout`, `pull`, `merge` et `push` de cette branche, et un `checkout` final de retour
 sur `<BRANCH>`, quel que soit le nombre de branches — une opération git par étape —, puis renvoie du JSON que Forge
 met en page en compte rendu, même quand une étape échoue (`preview` liste les mêmes actions sans rien
 exécuter ; la livraison ne l'appelle pas). Le script fait le traitement, le modèle fait la mise en page. Une branche égale à `<BRANCH>` est écartée ; une branche absente, ou extraite dans un autre
-worktree, est marquée `skipped` ; un working tree propre saute `add` et `commit` et pousse quand même. Sur un conflit de merge ou un push
+worktree, est marquée `skipped` ; un working tree propre saute `add` et `commit` et garde `pull` et `push`. Chaque `pull` récupère les commits distants
+de la branche avant d'y fusionner ou de la pousser, par merge et jamais par rebase : un dépôt local en retard n'arrête plus
+la livraison ; une branche jamais poussée n'a rien à récupérer (`no remote branch`). Sur un conflit de pull ou de merge, un distant injoignable ou un push
 rejeté, le script s'arrête : l'étape en échec est `failed` avec sa raison (les fichiers en conflit pour un conflit),
 chaque étape suivante `not_run` — jamais exécutée, la séquence s'étant arrêtée avant elle — et le conflit reste en
 place, résolu seulement à ta demande. Lancer
@@ -630,7 +632,7 @@ existantes (`grave`, `grave dev master`) — la séquence s'exécute aussitôt, 
 préalable ; tout autre texte dans le message n'est pas une livraison. La commande autorise cette séquence
 seulement. Les
 questions sur les projets liés restent posées — elles fixent le périmètre, elles ne confirment rien. Un
-conflit de merge ou un push rejeté arrête la séquence et affiche l'erreur telle quelle ; rien n'est
+conflit de pull ou de merge, un distant injoignable ou un push rejeté arrête la séquence et affiche l'erreur telle quelle ; rien n'est
 jamais forcé.
 
 **INVARIANT :** git opère uniquement sur le dépôt courant — jamais sur un autre dépôt ouvert en parallèle. Unique
@@ -653,7 +655,7 @@ déjà retiré le worktree affiche simplement « nothing to engrave », sans que
 
 Tout ce qui est publié sur la forge distante après une livraison — titre et notes de release, description de tag ou de PR — est rédigé en **anglais**, quelle que soit ta langue. Le message de commit suit la langue des commits du dépôt.
 
-Le message de commit est généré automatiquement — pas de confirmation dédiée sur le message lui-même. Aucun récapitulatif préalable : toute la séquence s'exécute d'un trait — add, commit, push, puis chaque merge, sans validation intermédiaire. Une fois la séquence exécutée, Forge n'écrit plus rien — ni entrée de log, ni note de plan : le compte rendu est du texte seul, sur un gabarit figé — un tableau par projet, une ligne par opération git, colonnes `#`, branche, opération, résultat dans toutes les langues `DONE`, `SKIPPED`, `FAILED` ou `HALTED` (`done`, `skipped`, `failed`, `not_run` dans le JSON), détail : hash et message du commit, plage poussée ou `up to date`, `fast-forward` / commit de merge / `already up to date`, raison d'un saut ou d'un échec, erreur git sous le tableau en cas d'échec — et le working tree reste tel que la livraison l'a laissé.
+Le message de commit est généré automatiquement — pas de confirmation dédiée sur le message lui-même. Aucun récapitulatif préalable : toute la séquence s'exécute d'un trait — add, commit, pull, push, puis chaque pull et merge, sans validation intermédiaire. Une fois la séquence exécutée, Forge n'écrit plus rien — ni entrée de log, ni note de plan : le compte rendu est du texte seul, sur un gabarit figé — un tableau par projet, une ligne par opération git, colonnes `#`, branche, opération, résultat dans toutes les langues `DONE`, `SKIPPED`, `FAILED` ou `HALTED` (`done`, `skipped`, `failed`, `not_run` dans le JSON), détail : hash et message du commit, plage poussée ou `up to date`, `fast-forward` / commit de merge / `already up to date`, raison d'un saut ou d'un échec, erreur git sous le tableau en cas d'échec — et le working tree reste tel que la livraison l'a laissé.
 
 ---
 

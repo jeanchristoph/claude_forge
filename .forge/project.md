@@ -37,11 +37,12 @@ forge/
 │   │   ├── references/
 │   │   │   └── estimation.json       (valeurs de référence de l'estimation : minutes par fichier, fourchette, seuil de branche)
 │   │   ├── scripts/
-│   │   │   ├── checks.sh             (contrôles de démarrage, lancés détachés par SKILL.md sans attente : ligne input/ de branche dans le .gitignore)
+│   │   │   ├── checks.sh             (contrôles de démarrage, lancés détachés par SKILL.md sans attente : ligne input/ de branche dans le .gitignore, .forge dans un .dockerignore existant)
 │   │   │   ├── engrave.sh            (séquence git de la livraison : preview / run, appelée par p5-resume.md ; run --model écrit d'abord metrics.json par metrics.sh)
 │   │   │   ├── metrics.sh            (synthèse de mesure : écrit metrics.json, rend la ligne estimé / réel en JSON ; livraison, clôture, fusion d'essaim)
 │   │   │   ├── json.sh               (rendu JSON sans jq et lecture des champs du JSON des hooks, chargé par les scripts du skill)
 │   │   │   ├── latest-version.sh     (fonctions bash communes à update.sh et update-notice.sh : install.json, dernier tag publié, comparaison de versions)
+│   │   │   ├── launch-argument.sh    (mots placés après /forge dans la ligne de commande du processus claude, en JSON, lecture seule ; « Argument perdu au lancement » de SKILL.md)
 │   │   │   ├── log-entry.sh          (seule écriture d'une entrée LOG : horloge locale, entrée en tête de log.md, fins de ligne gardées ; règle « Entrée LOG » de SKILL.md)
 │   │   │   ├── status.sh             (état au lancement en JSON, lecture seule, appelé par SKILL.md ; peu de processus, Git Bash les paie cher)
 │   │   │   ├── task-files.sh         (fonctions awk communes, chargées par time-aggregate.sh, time-calibrate.sh, status.sh et plan-hook.sh : statut d'une tâche, fichiers prévus, fichiers changés entre deux empreintes)
@@ -80,6 +81,7 @@ forge/
 │   ├── install.test.sh        (tests des deux installeurs, HOME jetable : bash tests/install.test.sh)
 │   ├── checks.test.sh         (tests des contrôles de démarrage, dépôts jetables : bash tests/checks.test.sh)
 │   ├── linked-write-guard.test.sh (tests de la garde d'écriture dans un projet lié, dossiers jetables : bash tests/linked-write-guard.test.sh)
+│   ├── launch-argument.test.sh (tests de l'argument de lancement, lignes de commande simulées ; remontée réelle des processus sous Linux seulement : bash tests/launch-argument.test.sh)
 │   ├── log-entry.test.sh      (tests des entrées de LOG, dossiers jetables : bash tests/log-entry.test.sh)
 │   ├── metrics.test.sh        (tests de la synthèse de mesure, dépôts jetables : bash tests/metrics.test.sh)
 │   ├── plan-hook.test.sh      (tests du hook de coche, dépôts jetables : bash tests/plan-hook.test.sh)
@@ -119,7 +121,7 @@ Fichiers générés dans **chaque projet cible** par le skill (pas dans ce dép�
 - `skills/forge/hooks/forge-precompact.sh` — hook d'état `PreCompact` et `SessionStart` (`compact|resume`), injecte objectif du brief, plan et dernières entrées LOG ; toute évolution passe par ce script et `tests/forge-precompact.test.sh`
 - `skills/forge/phases/p5-resume.md` — reprise, règles de mise à jour, surveillance, et déclencheurs des commandes de `skills/forge/commands/` : Délégation, Livraison (`grave` / `engrave`, projets liés compris) et Clôture de tâche
 - `skills/forge/scripts/status.sh` — état de la branche en JSON, lu une fois par « Détection d'état » ; toute évolution passe par ce script et `tests/status.test.sh`
-- `skills/forge/scripts/checks.sh` — contrôles de démarrage lancés détachés, jamais attendus : ajoute `/.forge/branch/*/input/` et `/.forge/branch/**/time-log.jsonl` au `.gitignore` hors main / master ; toute évolution passe par ce script et `tests/checks.test.sh`
+- `skills/forge/scripts/checks.sh` — contrôles de démarrage lancés détachés, jamais attendus : ajoute `/.forge/branch/*/input/` et `/.forge/branch/**/time-log.jsonl` au `.gitignore`, et `.forge` au `.dockerignore` s'il existe, hors main / master ; toute évolution passe par ce script et `tests/checks.test.sh`
 - `skills/forge/hooks/update-notice.sh` — hook de nouvelle version, lancé par `/forge` et `/forge-clickup` en arrière-plan, sortie 2 pour réveiller Claude ; toute évolution passe par ce script et `tests/update-notice.test.sh`
 - `skills/forge/scripts/update.sh` — mise à jour du skill : `run` (dernier tag `vX.Y.Z` publié, clone, installeur de la plateforme) et `dismiss` (version annoncée ignorée, retenue dans `install.json`) ; toute évolution passe par ce script et `tests/update.test.sh`
 - `skills/forge/scripts/engrave.sh` — séquence git de la Livraison, `preview` puis `run`, tous deux en JSON mis en page par le skill (compte rendu : une ligne par opération git, statut `done` / `skipped` / `failed` / `not_run`) ; toute évolution de la séquence passe par ce script et `tests/engrave.test.sh`

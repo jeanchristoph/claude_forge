@@ -581,6 +581,26 @@ test_run_adds_missing_ignore_rules_and_never_commits_local_files() {
   assert_not_contains 'input/' "$(committed_files)"
 }
 
+test_run_commits_dockerignore_rule_with_a_clean_tree() {
+  prepare_forge_branch
+  printf 'node_modules\n' > "$WORK/.dockerignore"
+  engrave run --root "$WORK" --branch ship --message "first" > /dev/null
+  printf 'node_modules\n' > "$WORK/.dockerignore"
+  git -C "$WORK" commit -q -a -m "rule removed"
+  local output
+  output=$(engrave run --root "$WORK" --branch ship --message "second")
+  assert_equals '{"step":1,"action":"ignore","branch":"ship","status":"done","detail":".dockerignore","reason":null}' "$(action_at_step 1 "$output")"
+  assert_equals '.dockerignore' "$(committed_files)"
+}
+
+test_run_names_both_ignore_files_when_both_change() {
+  prepare_forge_branch
+  printf 'node_modules\n' > "$WORK/.dockerignore"
+  local output
+  output=$(engrave run --root "$WORK" --branch ship --message "ship it")
+  assert_contains '"action":"ignore","branch":"ship","status":"done","detail":".gitignore, .dockerignore"' "$(action_at_step 1 "$output")"
+}
+
 test_run_untracks_local_files_committed_by_mistake_and_keeps_them_on_disk() {
   commit_local_files_by_mistake
   local output
@@ -732,6 +752,8 @@ run_test test_run_moves_checkpoint_when_everything_was_already_committed "tout d
 run_test test_run_without_checkpoint_writes_none "sans point d'étape : rien d'écrit"
 run_test test_failed_run_and_preview_leave_checkpoint_untouched "livraison en échec et aperçu : point d'étape intact"
 run_test test_run_adds_missing_ignore_rules_and_never_commits_local_files "ajoute les règles .gitignore manquantes, sans jamais commiter journal ni input/"
+run_test test_run_commits_dockerignore_rule_with_a_clean_tree "commite la règle .dockerignore manquante, arbre propre compris"
+run_test test_run_names_both_ignore_files_when_both_change "cite .gitignore et .dockerignore quand les deux changent"
 run_test test_run_untracks_local_files_committed_by_mistake_and_keeps_them_on_disk "retire de l index journal et input/ déjà commités, fichiers gardés sur disque"
 run_test test_journal_written_after_engrave_leaves_nothing_to_commit "journal écrit après la livraison : plus rien à commiter"
 run_test test_healthy_forge_branch_keeps_its_sequence "branche forge saine : séquence inchangée, sans ignore ni untrack"

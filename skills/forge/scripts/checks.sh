@@ -3,6 +3,8 @@
 #   gitignore → ajoute au .gitignore du projet chaque règle forge que git n'applique pas encore —
 #               /.forge/branch/*/input/ (fichiers apportés) et /.forge/branch/**/time-log.jsonl (journal du hook de mesure) :
 #               lignes insérées dans le bloc claude/forge, ou bloc ajouté en fin de fichier (créé s'il est absent)
+#   dockerignore → ajoute .forge en fin de .dockerignore : jamais copié dans l'image Docker. Seulement si le fichier
+#               existe à la racine, n'est pas ignoré par git et ne porte encore aucune règle sur .forge
 #   Rien hors dépôt git, sans dossier .forge/, sur main / master ou HEAD détaché
 #   Appelé aussi par la livraison (engrave.sh), avant tout commit : les règles ne dépendent plus de la branche sur
 #   laquelle /forge a démarré ; --dry-run → missing quand une règle manque, sans rien écrire (preview)
@@ -18,6 +20,9 @@ readonly IGNORE_RULES=("/.forge/branch/*/input/" "/.forge/branch/**/time-log.jso
 readonly IGNORE_PROBES=(".forge/branch/probe/input/probe" ".forge/branch/probe/time-log.jsonl")
 readonly BLOCK_START="###> claude/forge ###"
 readonly BLOCK_END="###< claude/forge ###"
+readonly DOCKERIGNORE_FILE=".dockerignore"
+readonly DOCKERIGNORE_COMMENT="# Suivi de forge (briefs, plans, journaux, livrables) : jamais copié dans l'image"
+readonly DOCKERIGNORE_RULE=".forge"
 readonly RESULT_UPDATED="updated"
 readonly RESULT_UNCHANGED="unchanged"
 readonly RESULT_SKIPPED="skipped"
@@ -27,6 +32,7 @@ readonly CARRIAGE_RETURN=$'\r'
 ROOT="."
 IS_DRY_RUN=""
 GITIGNORE_RESULT=""
+DOCKERIGNORE_RESULT=""
 MISSING_RULES=()
 
 # ── Arguments et gardes ───────────────────────────────────────────────────────
@@ -101,16 +107,21 @@ insert_rule_in_block() {
   printf '%s' "$content" > "$file"
 }
 
+# Dernière ligne du fichier terminée par un saut de ligne, avant tout ajout.
+end_last_line() {
+  [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ] && printf '%s' "$2" >> "$1"
+  return 0
+}
+
 append_block() {
   local file=$1 eol=$2
   missing_rule_lines "$eol"
-  [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ] && printf '%s' "$eol" >> "$file"
+  end_last_line "$file" "$eol"
   printf '%s%s%s%s%s' "$BLOCK_START" "$eol" "$REPLY" "$BLOCK_END" "$eol" >> "$file"
 }
 
 check_gitignore() {
   local file="$ROOT/.gitignore" eol
-  if ! is_forge_working_branch; then GITIGNORE_RESULT=$RESULT_SKIPPED; return; fi
   collect_missing_rules
   if [ ${#MISSING_RULES[@]} -eq 0 ]; then GITIGNORE_RESULT=$RESULT_UNCHANGED; return; fi
   if [ -n "$IS_DRY_RUN" ]; then GITIGNORE_RESULT=$RESULT_MISSING; return; fi
@@ -120,10 +131,42 @@ check_gitignore() {
   GITIGNORE_RESULT=$RESULT_UPDATED
 }
 
+# ── .dockerignore ─────────────────────────────────────────────────────────────
+
+# Toute règle sur le dossier .forge compte, « !.forge » compris : un choix du projet n'est jamais contredit.
+has_dockerignore_rule() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ ${line%"$CARRIAGE_RETURN"} =~ ^[[:space:]]*!?(\*\*/|/|\./)?\.forge(/|/\*|/\*\*)?[[:space:]]*$ ]] && return 0
+  done < "$1"
+  return 1
+}
+
+check_dockerignore() {
+  local file="$ROOT/$DOCKERIGNORE_FILE" eol
+  if [ ! -f "$file" ] || git -C "$ROOT" check-ignore -q -- "$DOCKERIGNORE_FILE" 2>/dev/null; then
+    DOCKERIGNORE_RESULT=$RESULT_SKIPPED; return
+  fi
+  if has_dockerignore_rule "$file"; then DOCKERIGNORE_RESULT=$RESULT_UNCHANGED; return; fi
+  if [ -n "$IS_DRY_RUN" ]; then DOCKERIGNORE_RESULT=$RESULT_MISSING; return; fi
+  line_ending_of "$file"
+  eol=$REPLY
+  end_last_line "$file" "$eol"
+  [ -s "$file" ] && printf '%s' "$eol" >> "$file"
+  printf '%s%s%s%s' "$DOCKERIGNORE_COMMENT" "$eol" "$DOCKERIGNORE_RULE" "$eol" >> "$file"
+  DOCKERIGNORE_RESULT=$RESULT_UPDATED
+}
+
 main() {
   parse_arguments "$@"
-  check_gitignore
-  printf '{"gitignore":"%s"}\n' "$GITIGNORE_RESULT"
+  if is_forge_working_branch; then
+    check_gitignore
+    check_dockerignore
+  else
+    GITIGNORE_RESULT=$RESULT_SKIPPED
+    DOCKERIGNORE_RESULT=$RESULT_SKIPPED
+  fi
+  printf '{"gitignore":"%s","dockerignore":"%s"}\n' "$GITIGNORE_RESULT" "$DOCKERIGNORE_RESULT"
 }
 
 main "$@"

@@ -37,7 +37,7 @@ The result: fewer surprises, implementations that stay within the defined scope,
 - **Deployment steps in the plan** — anything to run by hand outside the git deployment — an SQL migration, a configuration setting, an operating procedure — is listed in the `## Deployment` section of `plan.md` with its timing, the tasks it comes from and its copy under `output/`, filled in as soon as the script is written.
 - **Generated SQL deployment script** — every SQL step of `## Deployment` is listed, with no question asked, in a single `output/YYYYMMDD-deployment-script.sql` per branch, rewritten in place, to run in order: one `-- STEP` section per step — the path of the script to run with its timing, check and rollback, or a short standalone query written in full with its check query — never the content of a script copied in.
 - **Out-of-scope detection** — a request outside the current plan becomes a plan task: forge writes it up and you validate the wording, nothing more.
-- **Branch, goal or ClickUp code as argument** — `/forge <branch-name>` checks out that branch, creating it from the up-to-date default branch (`master`, else `main`) if it does not exist — never from the current branch. A goal in words skips the goal question; with `.forge/clickup.json`, a task code (`PRJ-1133` or raw id) opens the existing task.
+- **Branch, goal or ClickUp code as argument** — `/forge <branch-name>` checks out that branch, creating it from the up-to-date default branch (`master`, else `main`) if it does not exist — never from the current branch. A goal in words skips the goal question; with `.forge/clickup.json`, a task code (`PRJ-1133` or raw id) opens the existing task. From a terminal, `claude /forge PRJ-1133` works without quotes: Claude Code passes `/forge` alone, and forge reads the rest in the launch command.
 - **Question instead of a goal** — on any branch, a question about the project that calls for no action ("where does the user set X?"), given as argument or in answer to the goal question, gets a read-only answer: no branch, no brief, nothing written.
 - **main/master guard** — without a branch as argument, on protected branches, forge offers to resume a branch with open tasks, asks the goal, then creates a branch named after it — after `project.md` and `coding-standards.md`, which are shared by every branch. `/forge master` works directly on `master`.
 - **Shipping shortcut** — `"grave master"` / `"engrave master"` (or with `"dev"`) commit, push, and merge straight away: the command is the go-ahead, no confirmation asked.
@@ -122,12 +122,13 @@ forge/
 │   │   │   ├── update-notice.sh       (new version hook: background search at each /forge, wakes Claude when a newer version exists)
 │   │   │   └── plan-hook.sh           (tick hook: task marks, actual time, estimates and summary table of plan.md)
 │   │   └── scripts/              (called by the model and by the hooks)
-│   │       ├── checks.sh              (startup checks, run detached, again when the brief is written and at engrave: input/ and time-log.jsonl lines in .gitignore)
+│   │       ├── checks.sh              (startup checks, run detached, again when the brief is written and at engrave: input/ and time-log.jsonl lines in .gitignore, .forge in an existing .dockerignore)
 │   │       ├── engrave.sh             (shipping sequence: preview / run; run --model writes metrics.json first)
 │   │       ├── metrics.sh             (branch measure summary: writes metrics.json and the plan's **Actual:** line, reports the estimated vs actual line as JSON)
 │   │       ├── json.sh                (JSON rendering and hook JSON field reading, shared by the scripts)
 │   │       ├── latest-version.sh      (shared bash: install.json, latest published tag, version comparison)
 │   │       ├── linked-worktree-cleanup.sh (removes a linked worktree once its branch is pushed, clean tree only, as JSON)
+│   │       ├── launch-argument.sh     (words after /forge in the launch command, lost by `claude /forge X` without quotes)
 │   │       ├── log-entry.sh           (log entry: timestamp read from the local clock, entry written at the top of log.md)
 │   │       ├── status.sh              (startup status: state, progress, resumable branches, as JSON)
 │   │       ├── swarm-status.sh        (swarm status: running, launchable, waiting branches, simulated merge, as JSON)
@@ -162,6 +163,7 @@ forge/
 │   ├── checks.test.sh        → bash tests/checks.test.sh, throwaway repositories only
 │   ├── linked-worktree-cleanup.test.sh → bash tests/linked-worktree-cleanup.test.sh, throwaway repositories only
 │   ├── linked-write-guard.test.sh → bash tests/linked-write-guard.test.sh, throwaway folders only
+│   ├── launch-argument.test.sh → bash tests/launch-argument.test.sh, simulated command lines
 │   ├── log-entry.test.sh     → bash tests/log-entry.test.sh, throwaway folders only
 │   ├── status.test.sh        → bash tests/status.test.sh, throwaway repositories only
 │   ├── swarm-status.test.sh  → bash tests/swarm-status.test.sh, throwaway repositories only
@@ -210,6 +212,13 @@ Keep `.forge/` tracked in git, except the branch `input/` folders and the hook's
 ###< claude/forge ###
 ```
 
+When the project has a `.dockerignore` at its root, the same checks add `.forge` to it, unless it already holds a rule on that folder: forge files are never copied into the image. Forge never creates a `.dockerignore`.
+
+```
+# Suivi de forge (briefs, plans, journaux, livrables) : jamais copié dans l'image
+.forge
+```
+
 ---
 
 ## State behaviour
@@ -249,6 +258,14 @@ Reads the brief and the plan silently; `project.md` and `coding-standards.md` ar
 Created alongside `project.md` (State 0), in the user's language: a title (project name) and a short explanation stating that the file holds the coding conventions (structure, naming, principles) to apply while writing code — an ongoing standard, not a one-off audit — meant to be filled in as the project evolves.
 
 It's read at every phase that touches code — Bootstrap, Plan, and in State Active when the first task of the turn starts — so conventions stay applied throughout the workflow.
+
+---
+
+## Launch from a terminal
+
+`claude` keeps only its first argument: `claude /forge PRJ-1133` starts `/forge` with nothing else. On the first message of a conversation, `scripts/launch-argument.sh` reads the command line of the `claude` process (read-only, on Windows, Linux and macOS) and forge treats the words after `/forge`, up to the first option, as its argument.
+
+That command line is not an official Claude Code interface. When it cannot be read, forge asks its usual question, which also accepts a ticket code or a branch name. `claude "/forge PRJ-1133"`, with quotes, never depends on it.
 
 ---
 

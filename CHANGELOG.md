@@ -10,6 +10,16 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.15] — 2026-12-24
+
+### Added
+
+- Forge's checks add `.forge`, with a comment, to the project's `.dockerignore`, so briefs, plans, logs and deliverables are never copied into a Docker image. Only when a `.dockerignore` exists at the project root and holds no rule on `.forge` yet; forge never creates the file. Checked at startup, when a brief is written and at every engrave, whose report names the files changed.
+
+### Fixed
+
+- `claude /forge PRJ-123`, typed in a terminal without quotes, now opens the ticket. Claude Code passes only its first argument, so forge received `/forge` alone and asked which branch to resume. `scripts/launch-argument.sh` reads the words after `/forge` in the command line of the `claude` process, on the first message of a conversation only. When it cannot be read, the resume and goal questions on `master` / `main` now accept a ticket code or a branch name.
+
 ## [0.13.14] — 2026-12-17
 
 ### Fixed
@@ -550,7 +560,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.14...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.15...HEAD
+[0.13.15]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.14...v0.13.15
 [0.13.14]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.13...v0.13.14
 [0.13.13]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...v0.13.13
 [0.13.12]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.11...v0.13.12

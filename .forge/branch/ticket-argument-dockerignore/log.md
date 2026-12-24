@@ -1,0 +1,1 @@
+- [2026-12-24 13:25] Ticket perdu par claude /forge <ticket> relu dans la ligne de commande du processus claude — commande de terminal forge écartée : trop liée à un poste, le skill doit servir à tous

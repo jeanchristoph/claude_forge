@@ -8,8 +8,8 @@
 #   --model : run écrit d'abord la synthèse de mesure (metrics.sh, .forge/branch/<BRANCH>/metrics.json) et la ligne
 #   **Actual:** de l'en-tête du plan, qui partent avec le commit ; son compte rendu est rendu sous « metrics » — sans
 #   dossier de branche forge, rien n'est écrit
-#   ignore / untrack : actions présentes seulement quand elles ont à faire, avant add — règles .gitignore forge
-#   manquantes (checks.sh), puis journal de mesure et fichiers input/ encore suivis retirés de l'index (git rm --cached,
+#   ignore / untrack : actions présentes seulement quand elles ont à faire, avant add — règles forge du .gitignore
+#   et du .dockerignore manquantes (checks.sh), puis journal de mesure et fichiers input/ encore suivis retirés de l'index (git rm --cached,
 #   fichiers gardés sur disque) : ces fichiers locaux ne partent jamais avec un commit, quelle que soit la branche de
 #   démarrage de /forge
 #   Livraison réussie : nouveau point d'étape dans le journal de mesure, code commité — la livraison n'entre pas
@@ -39,7 +39,6 @@ readonly STATUS_DONE="done"
 readonly STATUS_FAILED="failed"
 readonly STATUS_NOT_RUN="not_run"
 readonly CHECKS_SCRIPT="$(dirname "${BASH_SOURCE[0]}")/checks.sh"
-readonly GITIGNORE_FILE=".gitignore"
 # Fichiers locaux de forge, jamais versionnés : journal de mesure, fichiers apportés à une branche.
 readonly LOCAL_FILE_PATHSPECS=(':(glob).forge/branch/**/time-log.jsonl' ':(glob).forge/branch/*/input/**')
 
@@ -174,9 +173,15 @@ add_target_actions() {
   add_action push "$1" "$remote" ""
 }
 
-has_missing_ignore_rules() {
-  json_string_field gitignore "$(bash "$CHECKS_SCRIPT" --root "$ROOT" --dry-run 2>/dev/null)"
-  [ "$REPLY" = "missing" ]
+# Fichiers dont le résultat vaut <result> dans le JSON de checks.sh, séparés par « , », dans REPLY.
+# Usage : ignore_files_with_result <result> <json>
+ignore_files_with_result() {
+  local name files=""
+  for name in gitignore dockerignore; do
+    json_string_field "$name" "$2"
+    [ "$REPLY" = "$1" ] && files+="${files:+, }.$name"
+  done
+  REPLY=$files
 }
 
 # Fichiers locaux encore suivis par git, séparés par « , ».
@@ -188,7 +193,8 @@ tracked_local_files() {
 # Le commit n'est sauté que si l'arbre est propre et qu'aucune des deux n'est prévue.
 build_actions() {
   local commit_skip="" tracked has_local_fix="" remote
-  if has_missing_ignore_rules; then add_action ignore "$BRANCH" "$GITIGNORE_FILE" ""; has_local_fix=1; fi
+  ignore_files_with_result missing "$(bash "$CHECKS_SCRIPT" --root "$ROOT" --dry-run 2>/dev/null)"
+  if [ -n "$REPLY" ]; then add_action ignore "$BRANCH" "$REPLY" ""; has_local_fix=1; fi
   tracked=$(tracked_local_files)
   if [ -n "$tracked" ]; then add_action untrack "$BRANCH" "$tracked" ""; has_local_fix=1; fi
   is_tree_clean && [ -z "$has_local_fix" ] && commit_skip=$REASON_NOTHING_TO_COMMIT
@@ -209,8 +215,10 @@ build_actions() {
 # ── Opérations git — stdout de git renvoyé sur stderr : stdout porte le JSON seul ──
 
 run_ignore() {
-  bash "$CHECKS_SCRIPT" --root "$ROOT" > /dev/null || return 1
-  RESULT_DETAIL=$GITIGNORE_FILE
+  local checks_json
+  checks_json=$(bash "$CHECKS_SCRIPT" --root "$ROOT") || return 1
+  ignore_files_with_result updated "$checks_json"
+  RESULT_DETAIL=$REPLY
 }
 
 run_untrack() {

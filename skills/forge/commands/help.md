@@ -11,6 +11,8 @@ Cycle
   /forge                 resume the current branch, or start a new task from main/master
   /forge <goal>          new branch from the default branch, goal pre-filled
   /forge <branch>        switch to <branch> and resume it
+  /forge <ticket>        open a ClickUp task by its code
+  From a terminal: claude /forge <ticket>, with or without quotes
   Brief → Plan → Active  goal validated, plan validated, tasks run and checked off
 
 While working (plain words, no slash)

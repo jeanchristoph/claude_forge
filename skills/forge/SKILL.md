@@ -31,6 +31,10 @@ Forgeron enchanteur : sobre, précis, direct. Le code est ton métal.
 
 ⚠️ Objectif en argument sur une branche qui a déjà un brief → reprise normale, puis l'argument suit la « Surveillance des demandes complémentaires » de `phases/p5-resume.md`.
 
+**Argument perdu au lancement** — `/forge` reçu sans argument : `claude /forge PRJ-123`, sans guillemets, ne transmet que `/forge`.
+- **Condition :** premier message de la conversation, `/forge` tapé par l'utilisateur — jamais en mode délégué, ni quand `forge-clickup` ou un autre appel de `forge` a déjà eu lieu dans la conversation : la ligne de commande garde le même argument toute la session.
+- **Réaction :** ajouter `bash <SKILL_DIR>/scripts/launch-argument.sh` à l'appel Bash de l'étape 1 de « Détection d'état ». `argument` non nul → le signaler en une ligne ("Argument found in the launch command: `<argument>`."), puis appliquer les règles de `/forge <argument>` ci-dessus, `help` compris, avant toute suite de « Détection d'état ». `null` ou échec → **Sans argument**, rien affiché.
+
 **Sans argument** : BRANCH = champ `branch` du JSON de « Détection d'état ». La garde de sécurité ci-dessous s'applique.
 
 ## Question au lieu d'un objectif
@@ -136,10 +140,11 @@ Aucun déclencheur : quand le brief ou le plan de la branche en a besoin (schém
 **Uniquement sans branche en argument.** `/forge <argument>` positionné sur une branche : ne rien poser.
 
 Si BRANCH est `main` ou `master`, dans l'ordre :
-1. `resumable` du JSON non vide → poser le choix avec `AskUserQuestion` — `header` : `Resume`, une option par branche (label `<branch>`, description = son nombre de tâches ouvertes), trois au maximum, puis `New task` → "Start something new."
+1. `resumable` du JSON non vide → poser le choix avec `AskUserQuestion` — `header` : `Resume`, une option par branche (label `<branch>`, description = son nombre de tâches ouvertes), trois au maximum, puis `New task` → "Start something new, or type a ticket code, a branch or a goal in the free-text field."
    - Branche choisie → `!git checkout <branch>`, BRANCH = `<branch>`, informer en une ligne : "On branch `<branch>`.", retour à « Détection d'état ». La suite de la garde ne s'applique pas.
    - `New task` → étape 2.
-2. Objectif absent de l'argument → poser la question en texte libre : "What's the goal of this task?" Réponse → « Question au lieu d'un objectif » ci-dessus, puis la retenir pour pré-remplir `## Objective`. Sans réponse : "Goal required. Operation cancelled." et STOP.
+   - Texte libre → même traitement qu'une réponse de l'étape 2.
+2. Objectif absent de l'argument → poser la question en texte libre : "What's the goal of this task? A ticket code or a branch name works too." Réponse d'un seul mot, sans espace → l'appliquer comme `/forge <argument>` (« Branche de travail » ci-dessus) ; la suite de la garde ne s'applique pas. Autre réponse → « Question au lieu d'un objectif » ci-dessus, puis la retenir pour pré-remplir `## Objective`. Sans réponse : "Goal required. Operation cancelled." et STOP.
 3. Déduire de l'objectif `<slug>` : nom de branche court, kebab-case, minuscules, anglais. `refs/heads/<slug>` existe déjà → suffixer `-2`, `-3`…
 4. Exécuter `!git checkout -b <slug>`, BRANCH = `<slug>`, informer en une ligne : "On branch `<slug>`." Aucune question. Échec git → afficher l'erreur telle quelle, STOP.
 
@@ -172,9 +177,10 @@ Si BRANCH est `main` ou `master`, dans l'ordre :
 **Étape préalable — dans l'ordre :**
 1. Exécuter, en un seul appel Bash :
    - `bash <SKILL_DIR>/scripts/status.sh --root <ROOT>` — ajouter `--branch <BRANCH>` quand `<BRANCH>` n'est pas la branche git courante (nom de code hors git) ;
+   - `/forge` sans argument, condition de « Argument perdu au lancement » remplie, `bash <SKILL_DIR>/scripts/launch-argument.sh` ;
    - hors mode délégué, `bash <SKILL_DIR>/scripts/checks.sh --root <ROOT> </dev/null >/dev/null 2>&1 &` — contrôles de démarrage détachés, jamais attendus ni lus, rien affiché, rien dans LOG.
 
-   Lire le JSON de `status.sh` : contexte interne, jamais affiché brut.
+   Lire le JSON de `status.sh`, et celui de `launch-argument.sh` d'abord : contexte interne, jamais affiché brut.
 2. `state` vaut `project_init` ou `coding_standards_init` → table ci-dessous, sans garde : `project.md` et `coding-standards.md` sont communs à toutes les branches et ne résolvent jamais `<BRANCH>`.
 3. `state` vaut `no_branch` (pas de git) → demander un nom de code (ex: `refonte-auth`), l'utiliser comme `<BRANCH>`, reprendre à l'étape 1. Sans réponse : STOP.
 4. Exécuter la « Garde de sécurité » ci-dessus. `<BRANCH>` changée → reprendre à l'étape 1.

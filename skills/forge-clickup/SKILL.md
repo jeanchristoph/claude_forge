@@ -80,6 +80,8 @@ par défaut, réécrire le fichier. Une clé `aliases` restée dans un ancien fi
 
 ## Étape 1 — Argument
 
+`/forge-clickup` tapé sans argument au premier message de la conversation → `claude /forge-clickup PRJ-1133`, sans guillemets, a pu perdre la suite : exécuter `bash "<FORGE_DIR>/scripts/launch-argument.sh" --command forge-clickup`, `<FORGE_DIR>` étant le dossier du skill `forge`, voisin de celui-ci (« Base directory for this skill », dernier segment remplacé par `forge`), chemin absolu en barres obliques. `argument` non nul → le signaler en une ligne et le traiter comme l'argument reçu. `null`, échec, ou `forge` déjà appelé dans la conversation → aucun argument.
+
 Première condition remplie, dans cet ordre :
 
 - Aucun argument → étape 2.

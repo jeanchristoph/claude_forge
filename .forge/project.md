@@ -42,7 +42,7 @@ forge/
 │   │   │   ├── metrics.sh            (synthèse de mesure : écrit metrics.json, rend la ligne estimé / réel en JSON ; livraison, clôture, fusion d'essaim)
 │   │   │   ├── json.sh               (rendu JSON sans jq et lecture des champs du JSON des hooks, chargé par les scripts du skill)
 │   │   │   ├── latest-version.sh     (fonctions bash communes à update.sh et update-notice.sh : install.json, dernier tag publié, comparaison de versions)
-│   │   │   ├── launch-argument.sh    (mots placés après /forge dans la ligne de commande du processus claude, en JSON, lecture seule ; « Argument perdu au lancement » de SKILL.md)
+│   │   │   ├── launch-argument.sh    (mots placés après /forge, ou après la commande donnée par --command, dans la ligne de commande du processus claude, en JSON, lecture seule ; « Argument perdu au lancement » de SKILL.md, étape 1 de forge-clickup)
 │   │   │   ├── log-entry.sh          (seule écriture d'une entrée LOG : horloge locale, entrée en tête de log.md, fins de ligne gardées ; règle « Entrée LOG » de SKILL.md)
 │   │   │   ├── status.sh             (état au lancement en JSON, lecture seule, appelé par SKILL.md ; peu de processus, Git Bash les paie cher)
 │   │   │   ├── task-files.sh         (fonctions awk communes, chargées par time-aggregate.sh, time-calibrate.sh, status.sh et plan-hook.sh : statut d'une tâche, fichiers prévus, fichiers changés entre deux empreintes)

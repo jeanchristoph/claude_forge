@@ -1,1 +1,2 @@
+- [2026-12-24 13:53] Accroche des README et description GitHub refaites autour du gain (« Passe Claude Code à la vitesse supérieure ») — angle « chef de chantier » écarté ; .forge et /forge jamais renommés
 - [2026-12-24 13:25] Ticket perdu par claude /forge <ticket> relu dans la ligne de commande du processus claude — commande de terminal forge écartée : trop liée à un poste, le skill doit servir à tous

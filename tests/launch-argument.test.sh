@@ -73,6 +73,16 @@ test_returns_null_for_another_command() {
   assert_equals '{"argument":null}' "$(argument_of 'claude /forge-clickup PRJ-123')"
 }
 
+test_returns_ticket_after_requested_command() {
+  assert_equals '{"argument":"PRJ-123"}' \
+    "$(bash "$ARGUMENT_SCRIPT" --command forge-clickup --command-line 'claude /forge-clickup PRJ-123')"
+}
+
+test_ignores_forge_when_another_command_is_requested() {
+  assert_equals '{"argument":null}' \
+    "$(bash "$ARGUMENT_SCRIPT" --command forge-clickup --command-line 'claude /forge PRJ-123')"
+}
+
 test_returns_null_for_empty_command_line() {
   assert_equals '{"argument":null}' "$(argument_of '')"
 }
@@ -104,6 +114,8 @@ run_test test_escapes_quotes_in_json "échappe les guillemets dans le JSON"
 run_test test_returns_null_without_words_after_forge "rend null quand rien ne suit /forge"
 run_test test_returns_null_when_argument_was_already_quoted_with_forge "rend null quand l'argument a déjà été transmis"
 run_test test_returns_null_for_another_command "rend null pour une autre commande"
+run_test test_returns_ticket_after_requested_command "rend le ticket placé après la commande demandée"
+run_test test_ignores_forge_when_another_command_is_requested "ignore /forge quand une autre commande est demandée"
 run_test test_returns_null_for_empty_command_line "rend null sans ligne de commande"
 run_test test_rejects_unknown_argument "refuse un argument inconnu"
 run_test test_reads_words_from_real_claude_ancestor "remonte au processus claude réel (Linux)"

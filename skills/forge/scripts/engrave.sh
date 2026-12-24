@@ -63,6 +63,7 @@ SEQUENCE_STATUS=$STATUS_PLANNED
 # Résultat de la dernière opération exécutée, lu par run_action.
 RESULT_DETAIL=""
 RESULT_REASON=""
+RESULT_STATUS=""
 
 # ── Arguments et gardes ───────────────────────────────────────────────────────
 
@@ -230,7 +231,14 @@ run_add() {
   git_in_root add -A >&2
 }
 
+# Rien de prêt après le add → commit sauté, pas un échec : git status dit modifié un fichier réécrit aux seules fins
+# de ligne près (synthèse de mesure d'une livraison relancée).
 run_commit() {
+  if git_in_root diff --cached --quiet; then
+    RESULT_STATUS=$STATUS_SKIPPED
+    RESULT_REASON=$REASON_NOTHING_TO_COMMIT
+    return 0
+  fi
   git_in_root commit -q -m "$MESSAGE" >&2 || return 1
   RESULT_DETAIL=$(git_in_root rev-parse --short HEAD)
 }
@@ -270,17 +278,22 @@ integrate_commits() {
 }
 
 # Branche jamais poussée : rien à récupérer, ce n'est pas un échec.
-# --no-rebase --ff : même résultat quelle que soit la configuration pull.* du poste.
+# Commit distant désigné par son identifiant, FETCH_HEAD ni lu ni écrit : un autre programme (éditeur, tâche de fond)
+# peut réécrire ce fichier à tout moment, et git pull échoue alors. --refmap= : référence de suivi laissée de côté,
+# aucune course sur son verrou non plus.
+# merge --ff : même résultat quelle que soit la configuration pull.* et merge.ff du poste.
 run_pull() {
-  local remote ref="refs/heads/$1"
+  local remote ref="refs/heads/$1" remote_line remote_commit
   remote=$(push_remote "$1")
-  git_in_root ls-remote --exit-code "$remote" "$ref" > /dev/null
+  remote_line=$(git_in_root ls-remote --exit-code "$remote" "$ref")
   case $? in
     0) ;;
     "$LS_REMOTE_NO_MATCH") RESULT_DETAIL=$DETAIL_NO_REMOTE_BRANCH; return 0 ;;
     *) return 1 ;;
   esac
-  integrate_commits FETCH_HEAD pull -q --no-rebase --ff --no-edit "$remote" "$ref"
+  remote_commit=${remote_line%%$'\t'*}
+  git_in_root fetch -q --no-write-fetch-head --refmap= "$remote" "$ref" >&2 || return 1
+  integrate_commits "$remote_commit" merge -q --ff --no-edit -m "Merge remote-tracking branch '$remote/$1'" "$remote_commit"
 }
 
 # Toujours <BRANCH> fusionnée dans la branche extraite, jamais la cible précédente de la chaîne.
@@ -320,8 +333,10 @@ run_action() {
   local i=$1
   RESULT_DETAIL=""
   RESULT_REASON=$REASON_GIT_ERROR
+  RESULT_STATUS=$STATUS_DONE
   if "run_${ACTION_KINDS[$i]}" "${ACTION_BRANCHES[$i]}"; then
-    record_result "$i" "$STATUS_DONE" ""
+    [ "$RESULT_STATUS" = "$STATUS_DONE" ] && RESULT_REASON=""
+    record_result "$i" "$RESULT_STATUS" "$RESULT_REASON"
     return 0
   fi
   record_result "$i" "$STATUS_FAILED" "$RESULT_REASON"

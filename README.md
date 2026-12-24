@@ -7,8 +7,9 @@
 [![License](https://img.shields.io/github/license/jeanchristoph/claude_forge)](LICENSE)
 [![Changelog](https://img.shields.io/badge/changelog-keep%20a%20changelog-orange)](CHANGELOG.md)
 
+**Supercharge Claude Code.** Forge gives your project a solid structure, from idea to development: the idea becomes a clear goal, the goal a sound plan, the plan tested and shipped code. Less back-and-forth, less code to redo, no context to explain again. You approve the plan, the AI works through the tasks, in parallel when it can, and a single command ships it all.
 
-**Claude_forge** is a Claude Code system made of the **forge** skill (invoked via `/forge`), its `forge-clickup` companion and a `PreCompact` hook. Together they orchestrate the whole life of a development branch — from the validated brief to the delivered release — across one or several repositories.
+Type `/forge` and describe your idea.
 
 ![Forge in action](docs/demo.gif)
 
@@ -62,7 +63,7 @@ Both launchers sit at the repository root and delegate to `install/install.ps1` 
 
 Scripts are idempotent — re-running after an update overwrites cleanly without duplicates.
 
-The skill scripts need bash 5 (Git Bash on Windows, a recent bash from Homebrew on macOS, whose `/bin/bash` is 3.2). With an older bash, the time measurement hook and task marks write nothing and `log-entry.sh` stops with an error: no time is ever recorded wrong.
+The skill scripts need git 2.29 or later and bash 5 (Git Bash on Windows, a recent bash from Homebrew on macOS, whose `/bin/bash` is 3.2). With an older bash, the time measurement hook and task marks write nothing and `log-entry.sh` stops with an error: no time is ever recorded wrong.
 
 The release archives ("Source code" zip / tar.gz on the [releases page](https://github.com/jeanchristoph/claude_forge/releases)) carry only what the installers need: `.forge/`, `docs/` and the `.git*` files are left out.
 
@@ -264,6 +265,8 @@ It's read at every phase that touches code — Bootstrap, Plan, and in State Act
 ## Launch from a terminal
 
 `claude` keeps only its first argument: `claude /forge PRJ-1133` starts `/forge` with nothing else. On the first message of a conversation, `scripts/launch-argument.sh` reads the command line of the `claude` process (read-only, on Windows, Linux and macOS) and forge treats the words after `/forge`, up to the first option, as its argument.
+
+`/forge-clickup` does the same with its own arguments.
 
 That command line is not an official Claude Code interface. When it cannot be read, forge asks its usual question, which also accepts a ticket code or a branch name. `claude "/forge PRJ-1133"`, with quotes, never depends on it.
 

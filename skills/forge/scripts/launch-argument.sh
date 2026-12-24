@@ -4,7 +4,9 @@
 #   Lecture seule : remonte des processus parents jusqu'au premier processus claude, jamais au-delà
 #   Mots retenus : de /forge à la première option (--model…) ; « /forge PRJ-123 » cité → déjà transmis, rien à rendre
 #   Ligne illisible ou sans /forge → argument null : le skill continue sans argument
-# Usage : launch-argument.sh [--command-line <texte>] (texte lu à la place du processus claude, pour les tests)
+# Usage : launch-argument.sh [--command <nom>] [--command-line <texte>]
+#   --command : commande cherchée, sans barre oblique (défaut : forge ; forge-clickup l'appelle avec son nom)
+#   --command-line : texte lu à la place du processus claude, pour les tests
 # Sortie : 0 {"argument":"<mots>"|null} · 1 usage, sans JSON
 
 set -u
@@ -12,22 +14,23 @@ set -u
 source "$(dirname "${BASH_SOURCE[0]}")/json.sh"
 
 readonly EXIT_USAGE=1
-readonly FORGE_COMMAND="/forge"
 readonly MAX_ANCESTORS=15
 
+COMMAND="forge"
 COMMAND_LINE=""
 HAS_COMMAND_LINE=""
 WORDS=()
 
 fail_usage() {
   echo "launch-argument: $1" >&2
-  echo "usage: launch-argument.sh [--command-line <text>]" >&2
+  echo "usage: launch-argument.sh [--command <name>] [--command-line <text>]" >&2
   exit $EXIT_USAGE
 }
 
 parse_arguments() {
   while [ $# -gt 0 ]; do
     case $1 in
+      --command) [ $# -ge 2 ] || fail_usage "$1 needs a value"; COMMAND=$2; shift 2 ;;
       --command-line) [ $# -ge 2 ] || fail_usage "$1 needs a value"; COMMAND_LINE=$2; HAS_COMMAND_LINE=1; shift 2 ;;
       *) fail_usage "unknown argument $1" ;;
     esac
@@ -132,15 +135,15 @@ load_words() {
   esac
 }
 
-# ── Mots après /forge ─────────────────────────────────────────────────────────
+# ── Mots après la commande ─────────────────────────────────────────────────────────
 
-# Mots de WORDS placés après /forge, joints par une espace, dans REPLY.
-words_after_forge() {
-  local word is_after_forge=""
+# Mots de WORDS placés après /<COMMAND>, joints par une espace, dans REPLY.
+words_after_command() {
+  local word is_after_command=""
   REPLY=""
   for word in ${WORDS[@]+"${WORDS[@]}"}; do
-    if [ -z "$is_after_forge" ]; then
-      [ "$word" = "$FORGE_COMMAND" ] && is_after_forge=1
+    if [ -z "$is_after_command" ]; then
+      [ "$word" = "/$COMMAND" ] && is_after_command=1
       continue
     fi
     [[ $word == -* ]] && break
@@ -151,7 +154,7 @@ words_after_forge() {
 main() {
   parse_arguments "$@"
   load_words
-  words_after_forge
+  words_after_command
   if [ -z "$REPLY" ]; then printf '{"argument":null}\n'; return; fi
   json_escape "$REPLY"
   printf '{"argument":%s}\n' "$REPLY"

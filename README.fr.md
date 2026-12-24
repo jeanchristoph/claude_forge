@@ -7,11 +7,13 @@
 [![Licence](https://img.shields.io/github/license/jeanchristoph/claude_forge)](LICENSE)
 [![Changelog](https://img.shields.io/badge/changelog-keep%20a%20changelog-orange)](CHANGELOG.md)
 
+**Passe Claude Code à la vitesse supérieure.** Forge consolide ton projet de l'idée au développement : l'idée devient un objectif clair, l'objectif un plan solide, le plan du code testé et livré. Moins d'allers-retours, moins de code à refaire, aucun contexte à réexpliquer. Tu valides le plan, l'IA enchaîne les tâches, en parallèle quand c'est possible, et une seule commande livre le tout.
+
+Tape `/forge` et décris ton idée.
+
 ![Forge en action](docs/demo.gif)
 
 <sub>Session reconstituée — les sorties sont reproduites à l'identique depuis le skill. Régénération par `vhs docs/demo.tape`, voir [docs/README.md](docs/README.md).</sub>
-
-**Claude_forge** est un système pour Claude Code composé du skill **forge** (invoqué via `/forge`), de son compagnon `forge-clickup` et d'un hook `PreCompact`. Ensemble, ils orchestrent tout le cycle de vie d'une branche de développement — du brief validé à la release livrée — sur un ou plusieurs dépôts.
 
 Là où Claude Code part directement dans le code dès qu'on lui décrit un problème, le skill forge intercale trois étapes obligatoires avant la moindre ligne :
 
@@ -60,7 +62,7 @@ Les deux lanceurs sont à la racine du dépôt et délèguent à `install/instal
 
 Les scripts sont idempotents — relancer après une mise à jour écrase proprement sans doublon.
 
-Les scripts du skill demandent bash 5 (Git Bash sous Windows, un bash récent via Homebrew sous macOS, dont `/bin/bash` est en 3.2). Avec un bash plus ancien, le hook de mesure du temps et les marques de tâche n'écrivent rien et `log-entry.sh` s'arrête sur une erreur : aucune durée n'est jamais enregistrée fausse.
+Les scripts du skill demandent git 2.29 ou plus récent et bash 5 (Git Bash sous Windows, un bash récent via Homebrew sous macOS, dont `/bin/bash` est en 3.2). Avec un bash plus ancien, le hook de mesure du temps et les marques de tâche n'écrivent rien et `log-entry.sh` s'arrête sur une erreur : aucune durée n'est jamais enregistrée fausse.
 
 Les archives de release (« Source code » zip / tar.gz sur la [page des releases](https://github.com/jeanchristoph/claude_forge/releases)) ne contiennent que ce dont les installeurs ont besoin : `.forge/`, `docs/` et les fichiers `.git*` en sont exclus.
 
@@ -262,6 +264,8 @@ Il est lu à chaque phase qui touche au code — Bootstrap, Plan, et en État Ac
 ## Lancement depuis un terminal
 
 `claude` ne garde que son premier argument : `claude /forge PRJ-1133` lance `/forge` seul. Au premier message d'une conversation, `scripts/launch-argument.sh` lit la ligne de commande du processus `claude` (lecture seule, sous Windows, Linux et macOS) et forge traite comme argument les mots placés après `/forge`, jusqu'à la première option.
+
+`/forge-clickup` fait de même avec ses propres arguments.
 
 Cette ligne de commande n'est pas une interface officielle de Claude Code. Quand elle ne peut pas être lue, forge pose sa question habituelle, qui accepte aussi un code de ticket ou un nom de branche. `claude "/forge PRJ-1133"`, avec guillemets, n'en dépend jamais.
 

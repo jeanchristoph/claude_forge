@@ -10,6 +10,18 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 
 ## [Unreleased]
 
+## [0.13.16] — 2026-12-24
+
+### Changed
+
+- The introduction of both READMEs now opens on what forge brings, from idea to release, instead of the parts it is made of.
+
+### Fixed
+
+- An engrave run no longer stops at a `pull` when another program, such as an editor fetching in the background, runs `git fetch` at the same moment: `engrave.sh` now merges the remote commit by its id and never goes through `FETCH_HEAD`. Requires git 2.29 or later.
+- An engrave run started again after a failure no longer stops at `commit` when only line endings differ in the rewritten `metrics.json`: with nothing staged, `commit` reads `nothing to commit` and the delivery goes on.
+- `claude /forge-clickup PRJ-123`, typed in a terminal without quotes, now opens the ticket, as `claude /forge PRJ-123` does since 0.13.15.
+
 ## [0.13.15] — 2026-12-24
 
 ### Added
@@ -560,7 +572,8 @@ Since 0.10.0 no automatic migration ships with the skill: a project forged with 
 - Idempotent Unix and Windows installers, with `settings.json` merge and no duplicate entries on reinstall.
 - `main` / `master` guard: on a protected branch, forge asks for a ticket ID or a branch name before continuing.
 
-[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.15...HEAD
+[Unreleased]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.16...HEAD
+[0.13.16]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.15...v0.13.16
 [0.13.15]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.14...v0.13.15
 [0.13.14]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.13...v0.13.14
 [0.13.13]: https://github.com/jeanchristoph/claude_forge/compare/v0.13.12...v0.13.13

@@ -360,6 +360,19 @@ test_run_catches_up_a_target_behind_its_remote() {
   assert_is_ancestor_on_remote "$(git -C "$WORK" rev-parse ship)" dev
 }
 
+# Un autre programme (éditeur, tâche de fond) réécrit FETCH_HEAD pendant la livraison : fichier rendu inutilisable.
+test_run_pulls_without_relying_on_fetch_head() {
+  push_from_another_clone dev remote-only.txt "ahead"
+  local ahead output
+  ahead=$(remote_head dev)
+  rm -f "$WORK/.git/FETCH_HEAD"
+  mkdir "$WORK/.git/FETCH_HEAD"
+  output=$(engrave run --root "$WORK" --branch ship --message "m" dev 2>/dev/null)
+  assert_equals 0 $?
+  assert_contains '"action":"pull","branch":"dev","status":"done","detail":"fast-forward"' "$(action_at_step 6 "$output")"
+  assert_is_ancestor_on_remote "$ahead" dev
+}
+
 test_run_merges_a_target_diverged_from_its_remote_whatever_the_pull_settings() {
   git -C "$WORK" config pull.ff only
   git -C "$WORK" config pull.rebase true
@@ -528,6 +541,25 @@ test_run_without_log_writes_no_actual_line() {
   prepare_forge_branch
   engrave run --root "$WORK" --branch ship --message "ship it" --model claude-test >/dev/null
   assert_equals "" "$(committed_actual_lines)"
+}
+
+# Fins de ligne Windows : les fichiers extraits sont en CRLF, la synthèse réécrite en LF. git status la dit modifiée,
+# git add n'y trouve aucun changement.
+test_rerun_with_unchanged_metrics_skips_the_commit() {
+  git -C "$WORK" config core.autocrlf true
+  prepare_forge_branch
+  engrave run --root "$WORK" --branch ship --message "first" --model claude-test dev > /dev/null 2>&1
+  # Seconde livraison : la synthèse compte les fichiers commités par la première, puis ne change plus.
+  engrave run --root "$WORK" --branch ship --message "second" --model claude-test dev > /dev/null 2>&1
+  rm "$WORK/.forge/branch/ship/metrics.json"
+  git -C "$WORK" checkout -q -- .forge/branch/ship/metrics.json
+  local before output
+  before=$(git -C "$WORK" rev-parse ship)
+  output=$(engrave run --root "$WORK" --branch ship --message "third" --model claude-test dev 2>/dev/null)
+  assert_equals 0 $?
+  assert_equals '{"step":2,"action":"commit","branch":"ship","status":"skipped","detail":null,"reason":"nothing to commit"}' "$(action_at_step 2 "$output")"
+  assert_contains '"action":"push","branch":"dev","status":"done"' "$output"
+  assert_equals "$before" "$(git -C "$WORK" rev-parse ship)"
 }
 
 test_run_without_model_writes_no_metrics() {
@@ -725,6 +757,7 @@ run_test test_run_keeps_skip_reason_after_a_failure "après un échec, une branc
 run_test test_run_stops_on_rejected_push "s'arrête sur un push rejeté et affiche l'erreur git"
 run_test test_run_reports_rejected_push_in_json "le compte rendu marque le push rejeté en échec et la suite non exécutée"
 run_test test_run_catches_up_a_target_behind_its_remote "cible en retard sur le distant : rattrapée par le pull, puis fusionnée et poussée"
+run_test test_run_pulls_without_relying_on_fetch_head "récupère une cible en retard sans dépendre de FETCH_HEAD"
 run_test test_run_merges_a_target_diverged_from_its_remote_whatever_the_pull_settings "cible divergente : pull en commit de merge, quelle que soit la configuration pull.* du poste"
 run_test test_run_catches_up_the_shipped_branch_behind_its_remote "branche livrée en retard sur le distant : rattrapée avant son push"
 run_test test_run_ships_a_branch_never_pushed "branche jamais poussée : pull sans objet, push de la nouvelle branche"
@@ -743,6 +776,7 @@ run_test test_run_with_model_commits_metrics_file "avec --model, run écrit metr
 run_test test_run_commits_branch_actual_line "avec un journal, la ligne Actual de la branche est écrite dans le plan et part avec le commit"
 run_test test_next_run_replaces_actual_line_without_duplicate "livraison suivante : ligne Actual remplacée sans doublon, partial si la mesure est incomplète"
 run_test test_run_without_log_writes_no_actual_line "sans journal de mesure, aucune ligne Actual"
+run_test test_rerun_with_unchanged_metrics_skips_the_commit "relance sans rien de nouveau : commit sauté, livraison menée au bout"
 run_test test_run_without_model_writes_no_metrics "sans --model, aucune synthèse de mesure"
 run_test test_preview_with_model_writes_nothing "l'aperçu n'écrit jamais la synthèse de mesure"
 run_test test_run_with_model_outside_forge_branch_writes_no_metrics "sans dossier de branche forge, aucune synthèse"
